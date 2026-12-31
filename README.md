@@ -63,7 +63,7 @@ css は `index.html` に書いた順に読みこまれ、あとに書いたも�
 | `tests/` | 自動の試験 |
 
 ## 公開
-いまは非公開です。方法のくらべ方と手順は [docs/handover.md](docs/handover.md) にあります。
+GitHub Pages で公開します。リポジトリは公開（Public）です。手順といまの状態は [docs/handover.md](docs/handover.md) にあります。
 
 ## 自動の試験
 `tests/` に、ゲームを自動で遊んで確かめる道具があります（Playwright が必要）。はじめに一度 `npm install` をします。`tests` フォルダで動かします。撮った画面は `tests/` に残ります。同時に動かすときは、`PORT` をずらしてください。
