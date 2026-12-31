@@ -64,7 +64,18 @@ css は `index.html` に書いた順に読みこまれ、あとに書いたも�
 いまは非公開です。公開するときは、GitHubの Settings → Pages → Source を「GitHub Actions」にしてから、Actions → 「Webで公開」→ Run workflow を押します（無料プランでは、リポジトリを Public にする必要があります）。
 
 ## 自動の試験
-`tests/` に、ゲームを自動で遊んで確かめる道具があります（Playwright が必要）。例：`cd tests && PORT=9000 node s5.js phone 0 1`（ステージ5の始めから次の場面まで）。撮った画面は `tests/` に残ります。
+`tests/` に、ゲームを自動で遊んで確かめる道具があります（Playwright が必要）。`tests` フォルダで動かします。撮った画面は `tests/` に残ります。同時に動かすときは、`PORT` をずらしてください。
+
+| 確かめること | 例 |
+|---|---|
+| ステージ1の通し | `PORT=9000 node st1.js phone 0` |
+| ステージ2〜4の通し（1=ステージ2） | `PORT=9000 node s4.js phone 1 warp` |
+| ステージ5（始めから次の場面まで） | `OK=1 PORT=9000 node s5.js phone 0 1` |
+| バトル（ステージ1〜3） | `PORT=9000 node b.js phone dig` |
+| バトル（ステージ4） | `PORT=9000 node p.js phone boss 1500 1 fuwa` |
+| 「しらべる」場所 | `PORT=9000 node sp.js 2` |
+| かべをたたく場面 | `PORT=9000 node kn.js phone` |
+| ステージの開き方 | `PORT=9000 node lk.js` |
 
 見た目（css）だけを直したときは、`OLD=直す前のsiteフォルダ PORT=9000 node css.js` で、変わった所を一覧にできます。
 
