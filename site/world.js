@@ -29,6 +29,8 @@ const TX = {
   card: () => canvas(32, 32, (g, w, h) => { speckle(g, w, h, '#92785d', .06); g.fillStyle = '#b09a78'; g.fillRect(13, 0, 6, 32); g.fillStyle = 'rgba(60,40,30,.5)'; g.fillRect(0, 0, 32, 1); g.fillRect(0, 31, 32, 1); g.fillRect(0, 0, 1, 32); g.fillRect(31, 0, 1, 32); }),
   metal: () => canvas(32, 32, (g, w, h) => { speckle(g, w, h, '#5f7276', .05); for (let x = 0; x < 32; x += 4) { g.fillStyle = 'rgba(25,32,40,.4)'; g.fillRect(x, 0, 1, 32); g.fillStyle = 'rgba(220,235,235,.14)'; g.fillRect(x + 1, 0, 1, 32); } }),
   litter: () => canvas(64, 64, (g, w, h) => { speckle(g, w, h, '#6f6a55', .16); for (let i = 0; i < 420; i++) { g.fillStyle = ['#8a5a45', '#9c7048', '#7d5a48', '#a08254', '#5f6350', '#7b7a5c'][rnd() * 6 | 0]; g.fillRect(rnd() * 64 | 0, rnd() * 64 | 0, 2, 1 + rnd() * 2 | 0); } }),
+  ...Object.fromEntries([['tile', '#5f6377', '#4a4d61', '#7a7d8e'], ['tile2', '#7a625f', '#5e4a4c', '#957a72']].map(([n, c, d, l]) => [n, () => canvas(64, 64, (g, w, h) => { speckle(g, w, h, c, .1); for (let r = 0; r < 4; r++) for (let i = -1; i < 5; i++) { const x = i * 16 + (r % 2) * 8, y = r * 16; g.fillStyle = shade(c, .9 + rnd() * .2); g.globalAlpha = .6; g.fillRect(x + 1, y + 1, 14, 13); g.globalAlpha = 1; g.fillStyle = d; g.fillRect(x, y, 1, 16); g.fillRect(x, y + 14, 16, 2); g.fillStyle = l; g.fillRect(x + 2, y + 1, 11, 1); } })])),
+  slab: () => canvas(64, 64, (g, w, h) => { speckle(g, w, h, '#77747e', .1); g.fillStyle = '#5c5a66'; g.fillRect(0, 0, 64, 1); g.fillRect(0, 0, 1, 64); g.fillRect(32, 0, 1, 64); g.fillRect(0, 32, 64, 1); for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(50,46,60,.2)'; g.fillRect(rnd() * 60 | 0, rnd() * 60 | 0, 2 + rnd() * 7, 1 + rnd() * 2); } }),
   bark: () => canvas(32, 32, (g, w, h) => { speckle(g, w, h, '#5f4d47', .14); for (let i = 0; i < 26; i++) { g.fillStyle = i % 2 ? '#463835' : '#7a655a'; g.fillRect(rnd() * 32 | 0, rnd() * 26 | 0, 1, 3 + rnd() * 6); } }),
   ...Object.fromEntries([['fall', ['#95644a', '#aa7c50', '#7a5142', '#b3925f']], ['fall2', ['#a08150', '#b59a66', '#806843', '#8f7250']], ['fall3', ['#85564f', '#9b6a58', '#684642', '#a97d60']]].map(([n, c]) => [n, () => canvas(32, 32, (g, w, h) => { speckle(g, w, h, c[0], .22); for (let i = 0; i < 110; i++) { g.fillStyle = c[rnd() * 4 | 0]; g.fillRect(rnd() * 32 | 0, rnd() * 32 | 0, 2, 2); } })])),
   leaf: () => canvas(32, 32, (g, w, h) => { speckle(g, w, h, '#4b5a52', .3); for (let i = 0; i < 90; i++) { g.fillStyle = ['#5e6d5a', '#6f7a60', '#3a4846', '#7d7358'][rnd() * 4 | 0]; g.fillRect(rnd() * 32 | 0, rnd() * 32 | 0, 2, 2); } }),
@@ -65,13 +67,13 @@ export function makeWorld(low, build = buildStreet) {
   const sun = new T.DirectionalLight('#c8cdf2', 1.7); sun.castShadow = true; sun.shadow.mapSize.setScalar(low ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 14, bottom: -12, near: 1, far: 50 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .04; scene.add(sun, sun.target);
 
-  build({ scene, solids, tickers, mat, plain, put, box, cyl, panel, halo, beam, lamp, text, canvas, tex, rnd, sun, low });
+  const extra = build({ glowTex, scene, solids, tickers, mat, plain, put, box, cyl, panel, halo, beam, lamp, text, canvas, tex, rnd, sun, low });
 
   // ただよう ほこり
   const n = low ? 60 : 150, dp = new Float32Array(n * 3); for (let i = 0; i < n; i++) dp.set([rnd() * 36 - 18, rnd() * 7, rnd() * 11 - 5], i * 3);
   const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(dp, 3)); const dust = new T.Points(dg, new T.PointsMaterial({ size: .16, map: glowTex, color: '#ffdca8', transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false })); dust.frustumCulled = false; scene.add(dust);
 
-  return { scene, sun, solids, halo, glowTex,
+  return { ...extra, scene, sun, solids, halo, glowTex,
     update(t, fx) { tickers.forEach(f => f(t, fx)); sun.position.set(fx - 7, 17, 11); sun.target.position.set(fx, 0, -1); dust.position.x = fx;
       for (let i = 0; i < n; i++) { dp[i * 3 + 1] += .003; dp[i * 3] += Math.sin(t * .5 + i) * .003; if (dp[i * 3 + 1] > 7) dp[i * 3 + 1] = 0; } dg.attributes.position.needsUpdate = true; } };
 }
