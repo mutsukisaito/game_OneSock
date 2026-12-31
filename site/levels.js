@@ -24,6 +24,12 @@ export const MATCH = {
   normal: { reach: [2.8, 2.4], baskets: 3, count: 8, like: .35, every: 10, swap: .55, hit: .4, keep: .4 },
   hard: { reach: [1.4, 1.15], baskets: 3, count: 8, like: .75, every: 7, swap: .35, hit: .6, keep: .6 },
 };
+// 伯爵戦（ペアづくり）。意味は pair.js のはじめを参照。reach は［1戦目, ボス］
+export const PAIR = {
+  easy: { reach: [5, 4.6], count: 7, pairs: 3, like: 0, every: 14, dark: 2.5, hit: .3, keep: .3 },
+  normal: { reach: [3.1, 2.4], count: 10, pairs: 3, like: .35, every: 11, dark: 4, hit: .4, keep: .4 },
+  hard: { reach: [2.4, 1.6], count: 12, pairs: 3, like: .75, every: 9, dark: 5, hit: .6, keep: .6 },
+};
 const KEY = 'katappo-level';
 let now = 1; try { const i = LEVELS.findIndex(l => l.id === localStorage.getItem(KEY)); if (i >= 0) now = i; } catch {}
 export const level = () => LEVELS[now], levelIndex = () => now;

@@ -7,7 +7,8 @@ import { sprite, portrait, bust, CAST, loadArt } from './sprites.js';
 import { battle, active } from './battle.js';
 import { digBattle } from './dig.js';
 import { matchBattle } from './match.js';
-import { LEVELS, DIG, MATCH, level, levelIndex, setLevel } from './levels.js';
+import { pairBattle } from './pair.js';
+import { LEVELS, DIG, MATCH, PAIR, level, levelIndex, setLevel } from './levels.js';
 import { start as audioOn, music, sfx, toggle } from './audio.js';
 const T = THREE, $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -388,6 +389,18 @@ async function boot() {
   title(Math.min(last(), CH.length - 1)); requestAnimationFrame(t => { prev = t; frame(t); });
   const b = $('#play'); b.disabled = false; b.textContent = 'たびに でる'; b.onclick = () => { audioOn(); sfx('join'); b.blur(); $('#start').hidden = true; begin(); };
   $('#levels').replaceChildren(...LEVELS.map((l, i) => { const e = document.createElement('button'); e.type = 'button'; e.role = 'radio'; e.textContent = l.name; e.onclick = () => { setLevel(i); showLevel(); audioOn(); sfx('tap'); }; return e; })); showLevel();
+  // 第4章ができるまでの、伯爵戦のためしあそび
+  const trial = async boss => {
+    audioOn(); sfx('join'); $('#start').hidden = true; setMode('scene'); $('#hud').hidden = true; const home = ci; music('battle'); actors.forEach(a => { a.m.visible = a.sh.visible = false; }); camTo = { x: 6, z: 0, k: .9, y: port ? -3.2 : -1.4 };
+    for (let n = 0, losses = 0; ; n++) {
+      const id = ['fuwa', 'goro'][await ask('だれの ちからを つかう？', ['フワ（ねむくする）', 'ゴロウ（ペアを となりに）'])], d = PAIR[level().id], o = { ...d, wall: { n: 1, sec: 2.5 }, power: { id, n: level().id === 'hard' ? 1 : 2, sec: 8 } };
+      if (!n) await pairBattle({ ...o, reach: 9, practice: 3 }); music('battle');
+      const r = await pairBattle({ ...o, reach: d.reach[boss ? 1 : 0] * level().ease ** losses, guard: 1, zip: 1, boss, moko: 6, finale: boss && { music: () => music('quiet') } }); losses = r.win ? 0 : losses + 1;
+      if (await ask(`${r.win ? 'かち！' : r.me === r.them ? 'ひきわけ' : 'まけ……'}　シマ ${r.me} たい はくしゃく ${r.them}`, ['もういちど', 'スタートに もどる']) === 1) break;
+    }
+    $('#hud').hidden = false; music(CH[home].song); title(home);
+  };
+  document.querySelectorAll('#trial button').forEach((e, i) => { e.onclick = () => { e.blur(); trial(i === 1); }; });
   $('#again').onclick = () => { $('#end').hidden = true; title(ci); fade(0); };
   $('#next').onclick = () => { sfx('join'); $('#end').hidden = true; reset(ci + 1); cp.set(0, 0, 0); begin(); fade(0); };
   window.katappo = { get s() { return { x: hero.x, z: hero.z, mode, ci, stage, party: party.map(a => a.id), mem: mem.map(m => m.name), q, clock, talk: !$('#talk').hidden, line: $('#line').textContent, act: !!act, bring: bringing && { a: toScreen(bringing.a.x, 1, bringing.a.z), b: toScreen(bringing.b.x, 1, bringing.b.z) } }; }, skip4(n = 4) { stage = n; lead = null; party = [kakeru, moko, fuwa]; hud(); hero.x = 47.6; gate = 50; trail.length = 0; mode === 'play' || setMode('play'); }, warp(x, z = 0) { hero.x = x; hero.z = z; }, active, actors, at: i => { const a = things().at(i); return toScreen(a.x, a.talk ? a.h * .5 : 1.7, a.z); }, quality(n) { q = n; size(); frames = ft = -1e9; } };

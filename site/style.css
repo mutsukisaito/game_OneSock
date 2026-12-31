@@ -107,3 +107,9 @@ h2{font:400 clamp(26px,7vw,34px)/1.2 "Mochiy Pop One",sans-serif;margin:0 0 8px;
 /* 指で連れていく場面・引き返す道しるべ */
 body.scene.bring #hint{display:block;opacity:1}body.bring #view{cursor:grab}#way.back{scale:-1 1;right:auto;left:16px}
 .memo.kakeru{filter:hue-rotate(-20deg) saturate(1.3)}
+/* ペアづくりのバトル */
+#battle.pair{grid-template-rows:auto 14fr 68fr 70px}.pair .bk{display:none}.pair .hero{grid-area:4/1/5/4;z-index:5}.pair .bar{z-index:5}.pair .board{top:19%;background:radial-gradient(ellipse at 50% 40%,#6b4a5e,#46324e 75%);clip-path:polygon(6% 0,94% 0,100% 15%,100% 100%,0 100%,0 15%)}.pair .board::before{background:repeating-linear-gradient(90deg,#2a1c3626 0 3px,transparent 3px 16.6%),linear-gradient(#c9a060 0 6px,transparent 6px)}
+.pair .it.aim{filter:drop-shadow(0 0 8px #ffdf4a) brightness(1.12)}#night{position:fixed;inset:0;z-index:4;opacity:0;transition:opacity .35s;pointer-events:none}.night #night{opacity:1}.night .it.glow,.night .it.next{z-index:5}.keytag{position:absolute;left:0;top:0;z-index:6;background:var(--ink);color:#ffdf4a;border-radius:12px;padding:0 9px;font-size:20px;line-height:28px}
+.fin #riv{opacity:.45}.fin #arm{visibility:hidden}.fin .board{filter:brightness(1.25)}.pair.fin #shout{top:24%}.pair .two{z-index:3}
+#trial{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}#trial span{width:100%;font-size:14px;text-shadow:0 1px 3px #20233a}#trial button{min-height:44px;padding:0 16px;border:2px solid #fffaf0;border-radius:22px;background:#20233acc;color:#fff;font-weight:700;font-size:15px}
+@media(max-height:480px){#battle.pair{grid-template-rows:auto 14fr 78fr}.pair .hero{grid-area:auto}.pair.fin #shout{top:16%}#trial{margin-top:7px}#trial span{width:auto;align-self:center}#trial button{min-height:40px}}
