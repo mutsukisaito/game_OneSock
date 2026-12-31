@@ -61,6 +61,11 @@ class Actor {
     // 動きのずれ。全員が同時にまばたきしないようにする
     this.ph = Math.random() * 6;
     this.moving = 0;
+    // 歩く動きの大きさ（0〜1）。歩き始めと止まるときに、急に形が変わらないようにする
+    this.gait = 0;
+    // 仲間として歩くときに使う（party.js）
+    this.walkUntil = 0;
+    this.goingUp = false;
     this.spin = 0;
     this.mat = new T.MeshLambertMaterial({
       alphaTest: 0.5,
@@ -107,16 +112,19 @@ class Actor {
       this.vy = 0;
     }
     // w 歩くときのはずみ／br 息をする動き／blink まばたきする時間か
-    const w = this.moving ? Math.abs(Math.sin(t * 9 + this.ph)) : 0,
+    this.gait += (this.moving - this.gait) * Math.min(1, dt * 16);
+    const k = this.gait,
+      w = Math.abs(Math.sin(t * 9 + this.ph)),
       br = Math.sin(t * 2.4 + this.ph) * 0.018,
       blink = (t + this.ph) % 3.6 < 0.13;
     this.show(this.back ? 'back' : this.mood !== 'idle' ? this.mood : blink ? 'blink' : 'idle');
     // sq … のびちぢみ（たてにのびたら、横はちぢむ）
-    const sq = this.moving ? 0.94 + w * 0.1 : 1 + br + Math.min(0.14, Math.abs(this.vy) * 0.02);
+    const still = 1 + br + Math.min(0.14, Math.abs(this.vy) * 0.02),
+      sq = still + (0.94 + w * 0.1 - still) * k;
     const fly = this.float ? 0.5 + Math.sin(t * 1.9 + this.ph) * 0.14 : 0;
     this.m.scale.set(this.s * (2 - sq) * this.dir, this.s * sq, 1);
-    this.m.position.set(this.x, this.y + (fly || w * 0.32) + 0.02, this.z);
-    this.m.rotation.set(PITCH, 0, this.spin + (this.moving ? Math.sin(t * 9 + this.ph) * 0.07 : 0));
+    this.m.position.set(this.x, this.y + (fly || w * 0.32 * k) + 0.02, this.z);
+    this.m.rotation.set(PITCH, 0, this.spin + Math.sin(t * 9 + this.ph) * 0.07 * k);
     this.sh.position.set(this.x, 0.04, this.z + 0.05);
   }
   // 画面からいなくなる

@@ -160,7 +160,8 @@ body.fighting :is(#hud, #way, #mute, #hint) {
   display: none;
 }
 /* 指で連れていく場面・引き返す道しるべ */
-body.scene.bring #hint {
+/* :not(:empty) … 文字がないときは出さない（ふちだけが、黒い線になって残るのを防ぐ） */
+body.scene.bring #hint:not(:empty) {
   display: block;
   opacity: 1;
 }
