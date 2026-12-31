@@ -9,6 +9,15 @@ export const LEVELS = [
   { id: 'normal', name: 'ふつう', chuta: 2, oyabun: 1.7, cross: 7, gap: 1.4, belt: 1, ease: 1.2, rush: 2.1, tunnel: 0, turns: [] },
   { id: 'hard', name: 'むずかしい', chuta: .75, oyabun: .8, cross: 4.6, gap: .95, belt: 1.4, ease: 1, rush: 1.7, tunnel: .2, turns: [4.5, 10.5, 16, 22.5, 29] },
 ];
+// ワンダ戦（落ち葉）：reach 1つ取るまでの秒数［1戦目, ボス］／gap 山が増える間隔／fake 空っぽの山の割合／baskets カゴの数
+//  every ボスの「ぶるぶる」の間隔（秒）／steal 敵が、もう掘り出してあるものを先にねらうか
+//  keep ねらっていたものを取られたとき、敵の手の勢いがどれだけ残るか（0〜1）
+//  dash カケルのダッシュを使える回数
+export const DIG = {
+  easy: { reach: [3.6, 3], gap: 1.1, fake: .1, baskets: 2, every: 13, steal: false, keep: .35, dash: 2 },
+  normal: { reach: [2.1, 1.6], gap: .95, fake: .2, baskets: 3, every: 11, steal: false, keep: .35, dash: 2 },
+  hard: { reach: [1.25, 1], gap: .55, fake: .3, baskets: 3, every: 8, steal: true, keep: .6, dash: 1 },
+};
 const KEY = 'katappo-level';
 let now = 1; try { const i = LEVELS.findIndex(l => l.id === localStorage.getItem(KEY)); if (i >= 0) now = i; } catch {}
 export const level = () => LEVELS[now], levelIndex = () => now;

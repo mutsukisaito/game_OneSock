@@ -4,12 +4,12 @@
 import { item, basket, paw, portrait, KINDS } from './sprites.js';
 import { sfx } from './audio.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const copy = (c, cls) => { const d = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height, className: cls || '' }); d.getContext('2d').drawImage(c, 0, 0); return d; };
-const pause = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const copy = (c, cls) => { const d = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height, className: cls || '' }); d.getContext('2d').drawImage(c, 0, 0); return d; };
+export const pause = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const FAST = { first: 7, every: 12, warn: 1.2, len: 5 }; // ボスの高速モード（秒）
 let S = null;
-export const active = () => S;
+export const active = () => S, setActive = s => { S = s; };
 
 { // 水の壁のドット模様
   const c = Object.assign(document.createElement('canvas'), { width: 32, height: 18 }), g = c.getContext('2d');
@@ -20,8 +20,8 @@ export const active = () => S;
 // cross／gap／belt：流れる速さ（levels.js を参照）
 // rate: 手がとどくまでの秒数／wall: ピチャの壁 {n:回数, sec:秒, id:絵}／guard: ミトが守る回数／boss: 高速モードあり
 export function battle({ rival, rivalName, kinds, time = 30, rate = 3, guard = 0, wall = null, practice = 0, mode = 'center', boss = false, cross = 7, gap = 1.4, belt: beltUp = 1, rush = 2, tunnel = 0, turns = [] }) {
-  const el = $('#battle'), mine = $$('.bk'), theirs = $$('.eb'), slot = $('#item'), lane = $('.lane'), arm = $('#arm'), flow = mode === 'flow', wb = $('#wall');
-  el.style.setProperty('--tun', tunnel * 100 + '%');
+  const el = $('#battle'), mine = $$('.bk').slice(0, 2), theirs = $$('.eb'), slot = $('#item'), lane = $('.lane'), arm = $('#arm'), flow = mode === 'flow', wb = $('#wall');
+  $('#dash').hidden = true; el.style.setProperty('--tun', tunnel * 100 + '%');
   el.hidden = false; el.className = (tunnel ? 'tunnel ' : '') + 'ready ' + mode + (practice ? ' practice' : ''); document.body.classList.add('fighting');
   const mood = (id, m) => $(id === 'shima' ? '#you' : '#riv').replaceChildren(portrait(id, m));
   let moodT = 0; const calmDown = () => { clearTimeout(moodT); moodT = setTimeout(() => { mood('shima', 'back'); mood(rival, 'idle'); }, 520); };
@@ -137,18 +137,20 @@ export function battle({ rival, rivalName, kinds, time = 30, rate = 3, guard = 0
 
 // ---- 操作
 let keyed = false, d = null;
-$$('.bk').forEach((b, i) => { b.addEventListener('pointerdown', e => { if (S?.mode === 'center') { e.stopPropagation(); S.go(i); } }); b.addEventListener('click', e => { if (!e.detail && S) { keyed = true; S.go(i); } }); });
+$$('.bk').forEach((b, i) => { b.addEventListener('pointerdown', e => { if (S?.mode === 'center') { e.stopPropagation(); S.go(i); } }); b.addEventListener('click', e => { if (!e.detail && S) { keyed = S.keyed = true; S.go(i); } }); });
 $('#wall').addEventListener('pointerdown', e => { e.stopPropagation(); S?.useWall(); });
 $('#wall').addEventListener('click', e => { if (!e.detail) S?.useWall(); });
-$('#battle').addEventListener('pointerdown', e => { if (d || !S) return; keyed = false; d = { x: e.clientX, id: e.pointerId, hold: S.grab(e.clientX, e.clientY), lx: e.clientX, ly: e.clientY, t: e.timeStamp, vx: 0, vy: 0 }; });
+$('#dash').addEventListener('pointerdown', e => { e.stopPropagation(); S?.useDash?.(); });
+$('#dash').addEventListener('click', e => { if (!e.detail) S?.useDash?.(); });
+$('#battle').addEventListener('pointerdown', e => { if (d || !S) return; keyed = S.keyed = false; d = { x: e.clientX, id: e.pointerId, hold: S.grab(e.clientX, e.clientY), lx: e.clientX, ly: e.clientY, t: e.timeStamp, vx: 0, vy: 0 }; });
 addEventListener('pointermove', e => {
   if (!d || !S || e.pointerId !== d.id) return;
-  if (S.mode === 'flow') { if (!d.hold) return; const k = Math.max(.004, (e.timeStamp - d.t) / 1000); d.vx = d.vx * .5 + (e.clientX - d.lx) / k * .5; d.vy = d.vy * .5 + (e.clientY - d.ly) / k * .5; d.lx = e.clientX; d.ly = e.clientY; d.t = e.timeStamp; S.move(e.clientX, e.clientY); return; }
+  if (S.mode !== 'center') { if (!d.hold) return; const k = Math.max(.004, (e.timeStamp - d.t) / 1000); d.vx = d.vx * .5 + (e.clientX - d.lx) / k * .5; d.vy = d.vy * .5 + (e.clientY - d.ly) / k * .5; d.lx = e.clientX; d.ly = e.clientY; d.t = e.timeStamp; S.move(e.clientX, e.clientY); return; }
   if (!S.on) return; const dx = e.clientX - d.x, o = S.cur; if (S.lock <= 0 && o) o.dx = dx; if (Math.abs(dx) > 60) { d = null; if (!S.go(dx > 0 ? 1 : 0) && S?.cur) S.cur.dx = 0; }
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {
   if (!d || e.pointerId !== d.id) return; const q = d, dx = e.clientX - d.x; d = null; if (!S) return;
-  if (S.mode === 'flow') { if (q.hold) { const still = e.timeStamp - q.t > 90 || n === 'pointercancel'; S.release(still ? 0 : clamp(q.vx, -1500, 1500), still ? 0 : clamp(q.vy, -1500, 1500)); } return; }
+  if (S.mode !== 'center') { if (q.hold) { const still = e.timeStamp - q.t > 90 || n === 'pointercancel'; S.release(still ? 0 : clamp(q.vx, -1500, 1500), still ? 0 : clamp(q.vy, -1500, 1500)); } return; }
   if (S.cur) S.cur.dx = 0; if (n === 'pointerup' && Math.abs(dx) > 26) S.go(dx > 0 ? 1 : 0);
 });
-addEventListener('keydown', e => { if (!S) return; const k = { ArrowLeft: 0, a: 0, A: 0, ArrowRight: 1, d: 1, D: 1 }[e.key]; if (k != null) { e.preventDefault(); if (!e.repeat) { keyed = true; S.go(k); } } else if ((e.key === ' ' || e.key === 'ArrowDown') && !e.repeat) { e.preventDefault(); S.useWall(); } });
+addEventListener('keydown', e => { if (!S) return; const k = S.mode === 'dig' && /^(ArrowDown|s)$/i.test(e.key) ? 2 : { ArrowLeft: 0, a: 0, A: 0, ArrowRight: 1, d: 1, D: 1 }[e.key]; if (k != null) { e.preventDefault(); if (!e.repeat) { keyed = S.keyed = true; S.go(k); } } else if ((e.key === ' ' || e.key === 'ArrowDown') && !e.repeat) { e.preventDefault(); S.useWall(); } else if (e.key === 'Enter' && S.useDash) { e.preventDefault(); if (!e.repeat) S.useDash(); } });

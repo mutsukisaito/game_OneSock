@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { makeWorld, makePost, tex } from './world.js';
 import { sprite, portrait, bust, CAST, loadArt } from './sprites.js';
 import { battle, active } from './battle.js';
-import { LEVELS, level, levelIndex, setLevel } from './levels.js';
+import { digBattle } from './dig.js';
+import { LEVELS, DIG, level, levelIndex, setLevel } from './levels.js';
 import { start as audioOn, music, sfx, toggle } from './audio.js';
 const T = THREE, $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -217,6 +218,18 @@ async function boot() {
   hero = { moving: 0 }; reset(); setMode('title'); requestAnimationFrame(t => { prev = t; frame(t); });
   const b = $('#play'); b.disabled = false; b.textContent = 'たびに でる'; b.onclick = () => { audioOn(); sfx('join'); b.blur(); $('#start').hidden = true; scenes.intro(); };
   $('#levels').replaceChildren(...LEVELS.map((l, i) => { const e = document.createElement('button'); e.type = 'button'; e.role = 'radio'; e.textContent = l.name; e.onclick = () => { setLevel(i); showLevel(); audioOn(); sfx('tap'); }; return e; })); showLevel();
+  // 第2章ができるまでの、ワンダ戦のためしあそび
+  const trial = async boss => {
+    audioOn(); sfx('join'); $('#start').hidden = true; setMode('scene'); $('#hud').hidden = true; camTo = { x: 60, z: 0, k: .9, y: port ? -3.2 : -1.4 }; cp.set(60, 0, 0); actors.forEach(a => { a.m.visible = a.sh.visible = false; }); music('battle');
+    for (let n = 0, losses = 0; ; n++) {
+      const d = DIG[level().id], o = { gap: d.gap, fake: d.fake, baskets: d.baskets, every: d.every, steal: d.steal, keep: d.keep, wall: { n: 1, sec: 2.5 }, dash: { n: d.dash, sec: 5 } };
+      if (!n) await digBattle({ ...o, practice: 3 });
+      const r = await digBattle({ ...o, reach: d.reach[boss ? 1 : 0] * level().ease ** losses, guard: 2, boss, moko: boss ? 4 : 0 }); losses = r.win ? 0 : losses + 1;
+      if (await ask(`${r.win ? 'かち！' : r.me === r.them ? 'ひきわけ' : 'まけ……'}　シマ ${r.me} たい ワンダ ${r.them}`, ['もういちど', 'スタートに もどる']) === 1) break;
+    }
+    music('walk'); $('#hud').hidden = false; reset(); cp.set(0, 0, 0); setMode('title'); $('#start').hidden = false;
+  };
+  document.querySelectorAll('#trial button').forEach((e, i) => { e.onclick = () => { e.blur(); trial(i === 1); }; });
   $('#again').onclick = () => { $('#end').hidden = true; walks.length = 0; reset(); cp.x = 0; setMode('title'); $('#start').hidden = false; fade(0); };
   window.katappo = { get s() { return { x: hero.x, z: hero.z, mode, stage, party: party.map(a => a.id), mem, q, clock, talk: !$('#talk').hidden, line: $('#line').textContent, act: !!act }; }, warp(x, z = 0) { hero.x = x; hero.z = z; }, active, at: i => { const a = things().at(i); return toScreen(a.x, a.talk ? a.h * .5 : 1.7, a.z); }, quality(n) { q = n; size(); frames = ft = -1e9; } };
 }

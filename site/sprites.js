@@ -131,6 +131,7 @@ export const CAST = {
   pocha: { name: 'ポチャ', color: '#a86a00', make: m => paint(SHAPES.rainboot(pat.plain(YEL), YEL, '#ff8a00'), p => { p(22, 9, 1, 10, '#fff7c0'); m && face(12, 12, 7, m)(p); }) },
   mito: { name: 'ミト', color: '#1257b8', make: m => paint(SHAPES.mitten(pat.star(BLU, YEL), BLU, WHT), m && face(13, 13, 8, m)) },
   chuta: { name: 'チュウタ', color: '#3a55b0', make: m => paint(mouse(0), m && mouseFace(m, 0)) },
+  kakeru: { name: 'カケル', color: '#c04a00' }, moko: { name: 'モコ', color: '#6b2fb3' }, wanda: { name: 'ワンダ', color: '#a85a00' }, nyan: { name: 'ニャンゴロー', color: '#b8351f' },
   oyabun: { name: 'おやぶん', color: '#6a35ad', make: m => paint(mouse(1), m && mouseFace(m, 1)) },
 };
 
@@ -148,6 +149,15 @@ export function item(kind, i) {
   return memo.get(k);
 }
 export const paw = fur => paint([{ d: 'M12 2L28 2L28 20L12 20Z', c: fur }, { d: O(20, 25, 14, 11), c: fur }, { d: O(20, 27, 6, 4.5), c: '#ff9db5' }, { d: O(10, 34, 3.4), c: '#ff9db5' }, { d: O(20, 36, 3.2), c: '#ff9db5' }, { d: O(30, 34, 3.4), c: '#ff9db5' }]);
+// 落ち葉の山（くすんだ色で、品物より目立たせない）
+export function leaves(n) {
+  const k = 'leaves' + n; if (memo.has(k)) return memo.get(k);
+  const c = Object.assign(document.createElement('canvas'), { width: 48, height: 32 }), g = c.getContext('2d'); let r = 11 + n * 97; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+  const inside = (x, y) => y > 31 - 27 * Math.sqrt(Math.max(0, 1 - ((x - 24) / 23.5) ** 2)) + Math.sin(x * 1.3 + n) * 1.6;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 48; x++) if (inside(x, y)) { g.fillStyle = '#5a3a35'; g.fillRect(x, y, 1, 1); }
+  for (let i = 0; i < 190; i++) { const x = rnd() * 46 | 0, y = rnd() * 31 | 0; if (!inside(x, y) || !inside(x + 3, y)) continue; const cs = ['#a8663f', '#bd8748', '#8f4f3c', '#b39a5e', '#7a5a42'], a = cs[rnd() * 5 | 0]; g.fillStyle = a; g.fillRect(x, y, 4, 2); g.fillRect(x + 1, y - 1, 2, 4); g.fillStyle = '#ffffff2b'; g.fillRect(x + 1, y - 1, 2, 1); g.fillStyle = '#3b243055'; g.fillRect(x, y + 2, 3, 1); }
+  memo.set(k, c); return c;
+}
 export function basket() {
   const c = Object.assign(document.createElement('canvas'), { width: 56, height: 30 }), g = c.getContext('2d');
   for (let y = 0; y < 30; y++) { const in_ = y < 6 ? 0 : (y - 6) * .28 | 0; for (let x = in_; x < 56 - in_; x++) {
