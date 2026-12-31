@@ -132,7 +132,7 @@ export const CAST = {
   mito: { name: 'ミト', color: '#1257b8', make: m => paint(SHAPES.mitten(pat.star(BLU, YEL), BLU, WHT), m && face(13, 13, 8, m)) },
   ton: { name: 'トン', color: '#1257b8' },
   chuta: { name: 'チュウタ', color: '#3a55b0', make: m => paint(mouse(0), m && mouseFace(m, 0)) },
-  kakeru: { name: 'カケル', color: '#c04a00' }, moko: { name: 'モコ', color: '#6b2fb3' }, wanda: { name: 'ワンダ', color: '#a85a00' }, nyan: { name: 'ニャンゴロー', color: '#b8351f' },
+  kakeru: { name: 'カケル', color: '#c04a00' }, hashiru: { name: 'ハシル', color: '#c04a00' }, moko: { name: 'モコ', color: '#6b2fb3' }, fuwa: { name: 'フワ', color: '#c0246c' }, wanda: { name: 'ワンダ', color: '#a85a00' }, nyan: { name: 'ニャンゴロー', color: '#b8351f' },
   oyabun: { name: 'おやぶん', color: '#6a35ad', make: m => paint(mouse(1), m && mouseFace(m, 1)) },
 };
 
@@ -146,8 +146,16 @@ const COLORS = [[RED, WHT], [BLU, WHT], [YEL, '#ff5a1f'], ['#19b36b', '#fff3a8']
 const PATS = ['plain', 'stripe', 'dot', 'check', 'star'];
 export function item(kind, i) {
   const k = kind + i;
-  if (!memo.has(k)) { const [a, b] = COLORS[i % 8], f = pat[PATS[(i * 3 + (i >> 3)) % 5]](a, b); memo.set(k, paint(SHAPES[kind](f, a, b))); }
+  if (!memo.has(k)) { const [a, b] = COLORS[i % 8], f = pat[PATS[(i % 8 * 3 + (i >> 3)) % 5]](a, b); memo.set(k, paint(SHAPES[kind](f, a, b))); }
   return memo.get(k);
+}
+// 2つの品の見た目が、何ドット違うか（見分けられるかの判定用）
+const diffs = new Map(), dots = new Map(), dotsOf = (k, i) => { if (!dots.has(k + i)) dots.set(k + i, item(k, i).getContext('2d').getImageData(0, 0, N, N).data); return dots.get(k + i); };
+export function lookDiff(k1, i1, k2, i2) {
+  const key = [k1 + i1, k2 + i2].sort().join(); if (diffs.has(key)) return diffs.get(key);
+  const a = dotsOf(k1, i1), b = dotsOf(k2, i2); let n = 0;
+  for (let p = 0; p < a.length; p += 4) if (Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2]) > 60) n++;
+  diffs.set(key, n); return n;
 }
 export const paw = fur => paint([{ d: 'M12 2L28 2L28 20L12 20Z', c: fur }, { d: O(20, 25, 14, 11), c: fur }, { d: O(20, 27, 6, 4.5), c: '#ff9db5' }, { d: O(10, 34, 3.4), c: '#ff9db5' }, { d: O(20, 36, 3.2), c: '#ff9db5' }, { d: O(30, 34, 3.4), c: '#ff9db5' }]);
 // 落ち葉の山（くすんだ色で、品物より目立たせない）
@@ -173,7 +181,7 @@ export async function loadArt() {
     const im = new Image(); im.src = url; await im.decode(); const n = im.height;
     ['idle', 'back', 'happy', 'sad', 'blink'].forEach((m, i) => {
       const c = Object.assign(document.createElement('canvas'), { width: n, height: n }); c.getContext('2d').drawImage(im, -i * n, 0);
-      memo.set(id + m, c); const pair = { picha: 'pocha', mito: 'ton' }[id]; if (pair) memo.set(pair + m, c);
+      memo.set(id + m, c); const pair = { picha: 'pocha', mito: 'ton', kakeru: 'hashiru' }[id]; if (pair) memo.set(pair + m, c);
     });
   }));
 }
@@ -183,7 +191,7 @@ export function portrait(id, mood = 'idle') {
   c.getContext('2d').drawImage(s, 0, 0); return c;
 }
 // 会話用：頭から口元までを切り出した顔絵。[左, 上, 一辺] は絵の大きさに対する割合
-const CROP = { mito: [.12, .04, .62], ton: [.12, .04, .62], kakeru: [.08, .26, .74], wanda: [.2, .02, .66], chuta: [.14, 0, .72], oyabun: [.2, 0, .6] };
+const CROP = { mito: [.12, .04, .62], ton: [.12, .04, .62], kakeru: [.08, .26, .74], hashiru: [.08, .26, .74], fuwa: [.22, .3, .68], wanda: [.2, .02, .66], chuta: [.24, .1, .66], oyabun: [.2, 0, .6] };
 export function bust(id, mood = 'idle') {
   const s = sprite(id, mood), [x, y, k] = CROP[id] || [.12, .03, .62], n = Math.round(s.width * k), c = Object.assign(document.createElement('canvas'), { width: n, height: n });
   c.getContext('2d').drawImage(s, -Math.round(s.width * x), -Math.round(s.height * y)); return c;

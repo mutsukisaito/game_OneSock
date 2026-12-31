@@ -18,6 +18,12 @@ export const DIG = {
   normal: { reach: [2.1, 1.6], gap: .95, fake: .2, baskets: 3, every: 11, steal: false, keep: .35, dash: 2 },
   hard: { reach: [1.25, 1], gap: .55, fake: .3, baskets: 3, every: 8, steal: true, keep: .6, dash: 1 },
 };
+// ニャンゴロー戦（相手さがし）。意味は match.js のはじめを参照。reach は［1戦目, ボス］
+export const MATCH = {
+  easy: { reach: [4.6, 4], baskets: 2, count: 6, like: 0, every: 13, swap: .8, hit: .3, keep: .3 },
+  normal: { reach: [2.8, 2.4], baskets: 3, count: 8, like: .35, every: 10, swap: .55, hit: .4, keep: .4 },
+  hard: { reach: [1.4, 1.15], baskets: 3, count: 8, like: .75, every: 7, swap: .35, hit: .6, keep: .6 },
+};
 const KEY = 'katappo-level';
 let now = 1; try { const i = LEVELS.findIndex(l => l.id === localStorage.getItem(KEY)); if (i >= 0) now = i; } catch {}
 export const level = () => LEVELS[now], levelIndex = () => now;
