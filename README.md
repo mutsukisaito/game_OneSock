@@ -11,7 +11,7 @@ npm start        # http://localhost:8000
 
 Three.js と文字の書体はネットから読み込むため、インターネット接続が必要です。記録は遊ぶ人のブラウザの中だけに残り、どこにも送りません。
 
-## 章
+## ステージ
 1. コインランドリーの うらろじ
 2. おちばの こうえん
 3. ゆうやけの しょうてんがい
@@ -32,7 +32,7 @@ Three.js と文字の書体はネットから読み込むため、インター�
 | `character-prompts.md` | キャラクターの絵を頼むときの文章 |
 
 ## 公開
-`main` に送ると `.github/workflows/pages.yml` が `site/` を GitHub Pages に載せます（リポジトリの Settings → Pages → Source を「GitHub Actions」にしておく）。
+いまは非公開です。公開するときは、GitHubの Settings → Pages → Source を「GitHub Actions」にしてから、Actions → 「Webで公開」→ Run workflow を押します（無料プランでは、リポジトリを Public にする必要があります）。
 
 ## 自動の試験
 `tests/` に、ゲームを自動で遊んで確かめる道具があります（Playwright が必要）。例：`cd tests && PORT=9000 node s5.js phone 0 1`（最終章の始めから次の場面まで）。撮った画面は `tests/` に残ります。

@@ -140,8 +140,9 @@ async function boot() {
   addEventListener('keydown', e => { if (wish && !e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); wish.press = true; wish.hit++; } }); addEventListener('keyup', () => { if (wish) wish.press = false; });
   // 遊ぶ人が かべを たたく。手が止まったら、たたいた回数を返す（ずっと たたかなければ 0）
   let tapping = null;
-  const taps = x => new Promise(done => { tapping = { x, n: 0, at: clock, done }; document.body.classList.add('bring'); $('#hint').textContent = `おなじ かずだけ ${touch ? 'タップ' : 'クリック'} して、かべを たたこう`; });
-  const tapWall = () => { const p = tapping; if (p.n && clock - p.at < .06) return; p.n++; p.at = clock; $('#hint').textContent = 'トン '.repeat(Math.min(p.n, 6)).trim(); sfx('knock'); hero.dir = 1; hero.hop(2.5); burst(p.x, 1.6, .2, 5, ['#fff3cf']); };
+  const WALL = { who: () => hero, sound: 'knock', word: 'トン', ask: 'かべを たたこう' }, PAFF = { who: () => fuwa, sound: 'paff', word: 'ポフ', ask: 'へんじを しよう' };
+  const taps = (x, how = WALL) => new Promise(done => { tapping = { x, how, n: 0, at: clock, done }; document.body.classList.add('bring'); $('#hint').textContent = `おなじ かずだけ ${touch ? 'タップ' : 'クリック'} して、${how.ask}`; });
+  const tapWall = () => { const p = tapping; if (p.n && clock - p.at < .06) return; p.n++; p.at = clock; $('#hint').textContent = `${p.how.word} `.repeat(Math.min(p.n, 6)).trim(); sfx(p.how.sound); const a = p.how.who(); a.dir = 1; a.hop(2.5); burst(p.x, p.how === WALL ? 1.6 : .5, a.z, 5, ['#fff3cf']); };
   const tapStep = () => { const p = tapping, w = clock - p.at; if (w > (p.n ? 1.3 : 7)) { tapping = null; document.body.classList.remove('bring'); p.done(p.n); } };
   addEventListener('keydown', e => { if (tapping && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) tapWall(); } });
   const knock = async (n, x) => { for (let i = 0; i < n; i++) { sfx('knock'); burst(x, 1.6, .2, 3, ['#fff3cf']); await wait(.42); } };
@@ -363,12 +364,16 @@ async function boot() {
       moko.dir = -1; await say('moko', 'わたし、くらいの こわかったけど……みんなが いたから、ひかれたの。', 'happy'); mem.push(MOKO); hud(); sfx('join'); await say('', '「モコの ボタン」を もらった！'); far.material.opacity = 0; party.splice(party.indexOf(moko), 1); hud(); moko.mood = fuka.mood = 'happy'; walk(moko, 24.5, -1.4, 4.4); await walk(fuka, 26, -1.4, 4.4); moko.remove(); fuka.remove(); gl.removeFromParent(); gl.material.dispose(); await wait(.4);
       camTo = null; pose = false; trail.length = 0; gate = 39; stage = 1; setMode('play');
     },
-    // フワ：なにもしないで待つと、足音が近づいてくる
+    // フワ：聞こえた足音と同じ数だけ返事をすると、片割れが近づいてくる（3回）
     async still() {
       setMode('scene'); pose = true; await walk(hero, 27.2, .5); walk(aibo, 25.6, .7, 6); await walk(fuwa, 29.4, -.3, 3.4); hero.dir = 1; fuwa.dir = -1; camTo = { x: 28.8, z: 0, k: port ? 1.1 : .95, y: 0 };
-      await say('fuwa', 'ねえ。ちょっと、とまって いい？'); await say('shima', 'なにか きこえるの？'); await say('fuwa', 'まだ。……だから、まつの。なんにも しないで、じーっとね。', 'happy'); music('quiet'); fuwa.dir = 1; powa = add('powa', 41, -.3);
-      let q = 0, next = 1.2, hit = 0, warn = 0; await doWish(fuwa, 'なにも しないで、まってみよう', (dt, on, w) => { if (w.hit > hit) { hit = w.hit; q = Math.max(0, q - 1.5); warn = 1.6; $('#hint').textContent = 'しーっ……'; } if (warn > 0 && (warn -= dt) <= 0) $('#hint').textContent = '……'; if (on) return false; q += dt; if (q > 3 && warn <= 0 && $('#hint').textContent !== '……ぽふ。') $('#hint').textContent = '……'; if (q > 2.6 && q > next) { next = q + .75; sfx('step'); $('#hint').textContent = '……ぽふ。'; } powa.x = 41 - Math.max(0, q - 2.6) * 1.55; powa.dir = -1; powa.moving = q > 2.6 ? 1 : 0; return q > 8.4; });
-      powa.moving = 0; await say('fuwa', '……ほら。きこえた。', 'happy'); walk(fuwa, 30, -.3, 2); await walk(powa, 31.6, -.3, 2.4); powa.dir = -1; await meet(fuwa, powa); await say('powa', 'フワ〜。やっぱり、ゆっくりしてた。', 'happy'); await say('fuwa', 'うん。ゆっくりしてたら、あえた。', 'happy'); music(CH[ci].song);
+      await say('fuwa', 'ねえ。ちょっと、とまって いい？'); await say('shima', 'なにか きこえるの？'); music('quiet'); await say('fuwa', 'しーっ……。とおくで、ポフ、ポフって。'); fuwa.dir = 1; powa = add('powa', 44, -.3); powa.dir = -1;
+      // 相手の足音：床を鳴らして、文字でも見せる
+      const call = async n => { await wait(.35); $('#hint').textContent = '……'; document.body.classList.add('bring'); wish = { who: { x: Math.min(powa.x, port ? 33 : 37), z: -.3 }, step: () => false }; for (let i = 0; i < n; i++) { $('#hint').textContent = 'ポフ '.repeat(i + 1).trim(); sfx('paff'); powa.hop(3); burst(powa.x, .4, powa.z, 4, ['#ffd0e4']); await wait(.62); } await wait(.5); wish = null; document.body.classList.remove('bring'); await wait(.25); };
+      await say('fuwa', 'わたしも、おなじ かずだけ ならして みるね。いっしょに やって くれる？', 'happy');
+      for (const [r, n] of [2, 4, 3].entries()) { for (let miss = 0; ; miss++) { await call(n); const m = await taps(fuwa.x, PAFF); await wait(.3); if (m === n) break; if (m) await say('fuwa', miss ? `ポフが、${n}かい きこえたよ。` : 'あれ？ ちょっと ちがったかな。もう いちど、きいてみよう。'); }
+        fuwa.hop(5); await walk(powa, [38, 34.4, 32.6][r], -.3, 4); if (r < 2) await say('fuwa', ['……きこえたみたい！ すこし、ちかくなった。', 'この ならしかた……。もしかして！'][r], 'happy'); }
+      await say('fuwa', '……やっぱり、ポワだ！', 'happy'); walk(fuwa, 30, -.3, 2); await walk(powa, 31.6, -.3, 2.4); powa.dir = -1; await meet(fuwa, powa); await say('powa', 'フワ〜。おへんじ、ちゃんと きこえたよ。', 'happy'); await say('fuwa', 'うん。ゆっくり きいてたら、あえた。', 'happy'); music(CH[ci].song);
       fuwa.dir = -1; await say('fuwa', 'シマ、シマ。いそぐ ひも、たまに とまってね。いい おとが するから。', 'happy'); mem.push(FUWA); hud(); sfx('join'); await say('', '「フワの ボタン」を もらった！'); party.splice(party.indexOf(fuwa), 1); hud(); fuwa.mood = powa.mood = 'happy'; walk(fuwa, 21.5, 1.8, 3.4); await walk(powa, 23.2, 1.8, 3.4); fuwa.remove(); powa.remove(); await wait(.4);
       camTo = null; pose = false; trail.length = 0; gate = 47; stage = 2; setMode('play');
     },
@@ -394,7 +399,7 @@ async function boot() {
       hero.dir = -1; aibo.dir = 1; camTo = { x: 87, z: -2, k: port ? .8 : .66, y: -.2 }; await wait(1.2); await say('shima', 'ねえ、シマ。'); await say('aibo', 'なあに、シマ。'); await say('shima', '……なんでもない。', 'happy'); hero.mood = aibo.mood = 'happy'; await wait(1.6); await fade(1); music('home'); setClear(ci); await playEnding(); return scenes.end();
     },
     async end() {
-      const c = CH[ci]; setMode('scene'); setClear(ci); if (CH[ci + 1]) setLast(ci + 1); if (!c.last) { walk(hero, hero.x + 2.4, .3); await wait(.5); await fade(1); } $('#end h2').textContent = c.last ? 'おしまい' : `だい${ci + 1}しょう クリア！`; $('#endmsg').textContent = c.msg; $('#next').hidden = !CH[ci + 1]; $('#endpic').replaceChildren(...['shima', ...party.map(a => a.id)].map(k => portrait(k, 'happy')));
+      const c = CH[ci]; setMode('scene'); setClear(ci); if (CH[ci + 1]) setLast(ci + 1); if (!c.last) { walk(hero, hero.x + 2.4, .3); await wait(.5); await fade(1); } $('#end h2').textContent = c.last ? 'おしまい' : `ステージ ${ci + 1} クリア！`; $('#endmsg').textContent = c.msg; $('#next').hidden = !CH[ci + 1]; $('#endpic').replaceChildren(...['shima', ...party.map(a => a.id)].map(k => portrait(k, 'happy')));
       $('#stats').replaceChildren(...[['むずかしさ', level().name], ['しわけた かず', stats.items + 'こ'], ['さいこう れんぞく', stats.best + 'かい'], ['しらべた もの', `${seen.size} / ${c.spots.length}`]].flatMap(([a, b]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; return [x, y]; })); $('#end').hidden = false; sfx('win');
     },
   };
@@ -435,7 +440,7 @@ async function boot() {
       { x: 40.4, z: -3.6, n: 'scope', go: async () => { await say('shima', 'ぼうえんきょうだ。……とおくに、あかりの ついた まどが ひとつ。'); await say('shima', 'まどべに、くつしたが ひとつも ない せんたくばさみが、ふたつ ならんでる。'); } },
     ],
   }, {
-    name: 'はくしゃくの おやしき', song: 'manor', msg: 'つづきは さいごの しょう「しょうねんの いえ」へ。', intro: 'manor', on: [[0, 12.4, 'goro'], [1, 24.6, 'count'], [2, 36, 'voice'], [3, 47.6, 'hall'], [4, 63.6, 'window']],
+    name: 'はくしゃくの おやしき', song: 'manor', msg: 'つづきは さいごの ステージ「しょうねんの いえ」へ。', intro: 'manor', on: [[0, 12.4, 'goro'], [1, 24.6, 'count'], [2, 36, 'voice'], [3, 47.6, 'hall'], [4, 63.6, 'window']],
     cast() { gate = 27; moko = add('moko', -1.8, .8); fuwa = add('fuwa', -3.4, .5); party = [moko, fuwa]; mem = [PICHA, MITO, KAKERU]; goro = add('goro', 16.4, .3, 2.2); goro.dir = -1; count = add('count', 28.6, -.2, 3.4); count.dir = -1; count.float = true; kakeru = picha = mito = aibo = null; world.slide.visible = true; world.slide.position.z = -1.3; },
     chats: () => [stage >= 4 && { x: count.x, z: count.z, h: 3.4, talk: 1, go: () => say('count', 'まずは、この みずたまの こから はじめよう。あいては、どこに いるのかな。', 'happy') }, stage >= 4 && { x: goro.x, z: goro.z, h: 2.2, talk: 1, go: () => say('goro', 'わしの かたほうも、どこかで だれかと ペアに なって おるかも しれんのう。', 'happy') }],
     spots: [
@@ -501,16 +506,16 @@ async function boot() {
     post.comp.uniforms.focus.value = cam.position.distanceTo(new T.Vector3(cp.x, 1, camTo ? cp.z : hero.z)); flash *= Math.exp(-dt * 3); post.comp.uniforms.flash.value = calm ? 0 : flash;
     idle = mode === 'play' && !hero.moving ? idle + dt : 0; $('#way').classList.toggle('on', idle > 2.2); $('#way').classList.toggle('back', ci === 2 && stage === 4); // 立ち止まると、進む方向をそっと示す
     if (adv && talker) { const b = $('#talk .box'), r = b.getBoundingClientRect(); b.style.setProperty('--tail', Math.max(34, Math.min(r.width - 34, toScreen(talker.x, 1, talker.z).x - r.left)) + 'px'); }
-    const hint = $('#hint'); if (bringing || tapping || wish) { const p = wish ? toScreen(wish.who.x, 3, wish.who.z) : tapping ? toScreen(hero.x, 3, hero.z) : toScreen(bringing.a.x, 2.5 + Math.sin(clock * 4) * .12, bringing.a.z); hint.style.transform = `translate(${Math.max(hint.offsetWidth / 2 + 8, Math.min(innerWidth - hint.offsetWidth / 2 - 8, p.x))}px,${p.y}px) translate(-50%,-100%)`; } const show = mode === 'play' && act && !goTo; hint.classList.toggle('on', !!show || !!bringing || !!tapping || !!wish); if (show) { const p = toScreen(act.x, act.talk ? act.h + .25 : 2.35, act.z), t = act.talk ? 'はなす' : 'しらべる'; if (hint.textContent !== t) hint.textContent = t; hint.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`; }
+    const hint = $('#hint'); if (bringing || tapping || wish) { const p = wish ? toScreen(wish.who.x, 3, wish.who.z) : tapping ? toScreen(tapping.how.who().x, 3, tapping.how.who().z) : toScreen(bringing.a.x, 2.5 + Math.sin(clock * 4) * .12, bringing.a.z); hint.style.transform = `translate(${Math.max(hint.offsetWidth / 2 + 8, Math.min(innerWidth - hint.offsetWidth / 2 - 8, p.x))}px,${p.y}px) translate(-50%,-100%)`; } const show = mode === 'play' && act && !goTo; hint.classList.toggle('on', !!show || !!bringing || !!tapping || !!wish); if (show) { const p = toScreen(act.x, act.talk ? act.h + .25 : 2.35, act.z), t = act.talk ? 'はなす' : 'しらべる'; if (hint.textContent !== t) hint.textContent = t; hint.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`; }
     world.update(clock, cp.x); post.render(scene, cam);
   }
 
   // ---- スタート画面
-  hero = { moving: 0 }; const opened = i => !i || cleared(i) || cleared(i - 1) || i <= last(); // 前の章をクリアすると、次の章があく
-  const chapters = () => $('#chapters').replaceChildren(...CH.map((c, i) => { const e = document.createElement('button'); e.type = 'button'; e.role = 'radio'; e.textContent = `${i + 1}しょう`; e.setAttribute('aria-checked', i === ci); if (!opened(i)) { e.disabled = true; e.ariaLabel = `${i + 1}しょう（まえの しょうを クリアすると あそべます）`; } if (cleared(i)) { e.className = 'done'; e.ariaLabel = `だい${i + 1}しょう クリアずみ`; } e.onclick = () => { audioOn(); sfx('tap'); if (i !== ci) title(i); }; return e; }));
-  function title(i) { reset(i); cp.set(0, 0, 0); setMode('title'); $('#chap').textContent = `だい${i + 1}しょう ${CH[i].name}`; chapters(); $('#start').hidden = false; }
+  hero = { moving: 0 }; const opened = i => !i || CH.some((c, n) => n >= i - 1 && cleared(n)); // 前の章をクリアすると、次の章があく
+  const chapters = () => $('#chapters').replaceChildren(Object.assign(document.createElement('span'), { textContent: 'ステージ', ariaHidden: 'true' }), ...CH.map((c, i) => { const e = document.createElement('button'); e.type = 'button'; e.role = 'radio'; e.textContent = i + 1; e.ariaLabel = `ステージ ${i + 1}`; e.setAttribute('aria-checked', i === ci); if (!opened(i)) { e.disabled = true; e.ariaLabel = `ステージ ${i + 1}（まえの ステージを クリアすると あそべます）`; } if (cleared(i)) { e.className = 'done'; e.ariaLabel = `ステージ ${i + 1} クリアずみ`; } e.onclick = () => { audioOn(); sfx('tap'); if (i !== ci) title(i); }; return e; }));
+  function title(i) { reset(i); cp.set(0, 0, 0); setMode('title'); $('#chap').textContent = `ステージ ${i + 1}　${CH[i].name}`; chapters(); $('#start').hidden = false; }
   async function begin() { setMode('scene'); setLast(ci); music(CH[ci].song); scenes[CH[ci].intro](); }
-  title(Math.min(last(), CH.length - 1)); requestAnimationFrame(t => { prev = t; frame(t); });
+  title(CH.reduce((m, c, i) => i <= last() && opened(i) ? i : m, 0)); requestAnimationFrame(t => { prev = t; frame(t); });
   const b = $('#play'); b.disabled = false; b.textContent = 'たびに でる'; b.onclick = () => { audioOn(); sfx('join'); b.blur(); $('#start').hidden = true; begin(); };
   $('#levels').replaceChildren(...LEVELS.map((l, i) => { const e = document.createElement('button'); e.type = 'button'; e.role = 'radio'; e.textContent = l.name; e.onclick = () => { setLevel(i); showLevel(); audioOn(); sfx('tap'); }; return e; })); showLevel();
   $('#again').onclick = () => { $('#end').hidden = true; title(ci); fade(0); };

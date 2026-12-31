@@ -1,8 +1,9 @@
-# main に送るたびに、site/ の中身を GitHub Pages で公開する
+# site/ の中身を GitHub Pages で公開する。いまは手動（Actions → Webで公開 → Run workflow）だけ。
+# 公開を始めたら、下の push の2行を戻すと main に送るたびに自動で公開される
 name: Webで公開
 on:
-  push:
-    branches: [main]
+  # push:
+  #   branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
