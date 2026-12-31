@@ -24,11 +24,13 @@ async function boot() {
   // ---- 画面サイズと画質の自動調整
   let q = touch ? 1 : 2, port = 0;
   const size = () => { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, [.8, 1.25, 2][q]); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); post.size(Math.max(8, w * pr | 0), Math.max(8, h * pr | 0), q < 2); post.comp.uniforms.dof.value = q ? 1 : .6; cam.aspect = w / h; port = Math.max(0, Math.min(1, 1.25 - w / h)); cam.updateProjectionMatrix(); };
-  size(); addEventListener('resize', size);
+  size(); let resized = false; addEventListener('resize', () => { resized = true; }); // 大きさの変更は、描く直前にまとめて行う（白くとぶのを防ぐ）
 
   // ---- キャラクター
   const PITCH = -.2, texs = new Map(), blob = new T.MeshBasicMaterial({ map: world.glowTex, color: '#0c0a18', transparent: true, opacity: .75, depthWrite: false });
-  const spTex = (id, m) => { const k = id + m; if (!texs.has(k)) texs.set(k, tex(sprite(id, m))); return texs.get(k); };
+  // 絵のふちが動くたびにチラつかないよう、ドットを3倍に写してから、なめらかに縮める
+  const smooth = c => { const b = Object.assign(document.createElement('canvas'), { width: c.width * 3, height: c.height * 3 }), g = b.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, b.width, b.height); const t = new T.CanvasTexture(b); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; return t; };
+  const spTex = (id, m) => { const k = id + m; if (!texs.has(k)) texs.set(k, smooth(sprite(id, m))); return texs.get(k); };
   class Actor {
     constructor(id, x, z, s = 2.1) {
       this.id = id; this.x = x; this.z = z; this.y = 0; this.vy = 0; this.s = s; this.dir = 1; this.mood = 'idle'; this.back = false; this.ph = Math.random() * 6; this.moving = 0; this.spin = 0;
@@ -36,7 +38,7 @@ async function boot() {
       const g = new T.PlaneGeometry(1, 1); g.translate(0, .45, 0); this.m = new T.Mesh(g, this.mat); this.m.castShadow = true;
       this.sh = new T.Mesh(new T.PlaneGeometry(1, 1), blob); this.sh.rotation.x = -Math.PI / 2; this.sh.scale.set(s * 1.15, s * .6, 1); scene.add(this.m, this.sh); this.show('idle');
     }
-    show(m) { const t = spTex(this.id, m); if (this.mat.map !== t) { this.mat.map = this.mat.emissiveMap = t; this.mat.needsUpdate = true; } }
+    show(m) { const t = spTex(this.id, m); if (this.mat.map !== t) { if (!this.mat.map) this.mat.needsUpdate = true; this.mat.map = this.mat.emissiveMap = t; } }
     hop(v = 5) { if (this.y <= .01) this.vy = v; }
     face(o) { this.dir = o.x >= this.x ? 1 : -1; this.back = false; }
     update(dt, t) {
@@ -49,6 +51,13 @@ async function boot() {
     }
     remove() { this.m.removeFromParent(); this.sh.removeFromParent(); actors.splice(actors.indexOf(this), 1); }
   }
+  // 重なったキャラクターの前後：はっきり追いこすまで順番を変えず、奥行きにも必ずすきまを空ける（同じ奥行きだとチラつく）
+  let layer = []; const LEAN = Math.tan(-PITCH), GAP = .06, TURN = .15;
+  const sortDepth = () => {
+    layer = layer.filter(a => actors.includes(a)); actors.forEach(a => layer.includes(a) || layer.push(a));
+    for (let i = 1; i < layer.length; i++) for (let j = i; j > 0 && layer[j - 1].z > layer[j].z + TURN; j--) [layer[j - 1], layer[j]] = [layer[j], layer[j - 1]];
+    layer.forEach((a, i) => { let d = a.z; for (let j = 0; j < i; j++) if (Math.abs(layer[j].x - a.x) < 3.2) d = Math.max(d, layer[j].d + GAP); a.d = d; a.m.position.z = d - a.m.position.y * LEAN; });
+  };
   const actors = [], add = (...a) => { const n = new Actor(...a); actors.push(n); return n; };
 
   // ---- 状態
@@ -265,7 +274,7 @@ async function boot() {
       kakeru.dir = -1; await wait(1); hero.dir = -1; await walk(hero, 47.6, .5, 4); await say('shima', 'いっしょに いこう。'); lead = null; camTo = null; pose = false; trail.length = 0; stage = 4; setMode('play');
     },
     async hashiru() {
-      setMode('scene'); pose = true; walk(moko, 29.4, .9, 6); walk(fuwa, 31, .5, 6); walk(hero, 27.6, .5); await walk(kakeru, 26.2, -.4, 4); hero.dir = moko.dir = fuwa.dir = kakeru.dir = -1; camTo = { x: port ? 25.3 : 25.4, z: -.4, k: port ? 1.1 : .8, y: 0 }; await wait(1); await walk(hashiru, 23, -.5, 2.4); hashiru.dir = 1;
+      setMode('scene'); pose = true; walk(moko, 29.4, .9, 6); walk(fuwa, 31, .5, 6); walk(hero, 27.6, .5); await walk(kakeru, 26.2, -.4, 4); hero.dir = moko.dir = fuwa.dir = kakeru.dir = -1; camTo = { x: port ? 25.3 : 25.4, z: -.4, k: port ? 1.1 : .8, y: 0 }; await wait(.6); hashiru.mood = 'idle'; await walk(hashiru, 23.9, -5.4, 2.6); await wait(.5); await walk(hashiru, 23, -.5, 3); hashiru.dir = 1;
       await say('hashiru', '……カケル？'); await say('kakeru', '…………。', 'sad'); await say('kakeru', 'ごめん。おれ、おいて いった。', 'sad'); await say('hashiru', 'ううん。「はぐれたら、うごかない」。ふたりで きめたでしょ。', 'happy');
       hashiru.dir = 1; await bring(kakeru, hashiru); await meet(kakeru, hashiru); await say('kakeru', '……パンの、いい においが する。', 'happy'); await say('hashiru', 'でしょ？ ずっと、いっしょに かぎたかったんだ。', 'happy');
       // 別れ
@@ -306,7 +315,13 @@ async function boot() {
     ],
   }, {
     name: 'ゆうやけの しょうてんがい', song: 'roof', msg: 'つづきは「はくしゃくの おやしき」へ。', intro: 'roofs', on: [[0, 12.4, 'fuwa'], [1, 24.8, 'nyan'], [2, 34.2, 'truth'], [3, 47.2, 'lantern'], [4, 28.4, 'hashiru', 'back'], [5, 59.4, 'cart']],
-    cast() { gate = 27; kakeru = add('kakeru', -1.7, .7); moko = add('moko', -3.2, .9); party = [kakeru, moko]; mem = [PICHA, MITO]; fuwa = add('fuwa', 17, -1.2); fuwa.y = .4; nyan = add('nyan', 28.6, .2, 3); hashiru = add('hashiru', 23.3, -4.5); hashiru.dir = 1; picha = mito = null; },
+    cast() { gate = 27; kakeru = add('kakeru', -1.7, .7); moko = add('moko', -3.2, .9); party = [kakeru, moko]; mem = [PICHA, MITO]; fuwa = add('fuwa', 17, -1.2); fuwa.y = .4; nyan = add('nyan', 28.6, .2, 3); hashiru = add('hashiru', 21.7, -5.5); hashiru.dir = 1; picha = mito = null; },
+    // えんとつの かげの ハシル：ふだんは出たり入ったり。カケルが近いと かくれ、通りすぎると見送る
+    tick(dt) {
+      if (stage > 4 || mode === 'title' || (stage === 4 && mode !== 'play')) return; const h = hashiru, near = Math.abs(kakeru.x - 22) < 3; if (near) h.miss = 4.2; else h.miss = Math.max(0, (h.miss || 0) - dt);
+      const c = clock % 7.5, out = !near && (h.miss > 0 || c < 3.2), to = out ? 23.7 : 21.7, dx = to - h.x, s = Math.min(Math.abs(dx), (out ? 2.6 : 3.4) * dt); h.x += Math.sign(dx) * s; h.moving = Math.abs(dx) > .04 ? 1 : 0;
+      h.mood = h.miss > 0 && out ? 'sad' : 'idle'; h.dir = h.moving ? Math.sign(dx) : h.miss > 0 ? (kakeru.x > h.x ? 1 : -1) : c < 1.9 ? 1 : -1; if (out && !h.moving && h.miss > 0 && !h.called) { h.called = 1; h.hop(6); } if (near) h.called = 0;
+    },
     chats: () => [stage >= 4 && { x: nyan.x, z: nyan.z, h: 3, talk: 1, go: () => say('nyan', stage < 5 ? 'えんとつは、ひだりニャ。……いそがなくて いいのかニャ？' : 'きみは、ばかだニャ。……いい ばかだニャ。', stage < 5 ? 'idle' : 'happy') }],
     spots: [
       { x: 8.6, z: -3.3, n: 'cock', go: async () => { await say('shima', 'やねの うえの、かざみどり。くるくる まわって、いちばん とおくを みてる。'); await say('shima', 'ねえ、ぼくの かたっぽ、みえる？'); } },
@@ -350,11 +365,11 @@ async function boot() {
 
   const cp = new T.Vector3(2, 0, 0); let ck = 1, cy = 0, frames = 0, ft = 0, prev = 0;
   function frame(now) {
-    requestAnimationFrame(frame); const raw = (now - prev) / 1000; prev = now; if (raw > 1) return; const dt = Math.min(.05, raw); clock += dt;
+    requestAnimationFrame(frame); const raw = (now - prev) / 1000; prev = now; if (raw > 1) return; const dt = Math.min(.05, raw); clock += dt; if (resized) { resized = false; size(); }
     if (raw < .5) { frames++; ft += raw; } if (ft > 3) { const fps = frames / ft; frames = ft = 0; if (fps < 33 && q > 0) { q--; size(); } }
     for (let i = waits.length; i--;) if (waits[i][0] <= clock) waits.splice(i, 1)[0][1]();
     for (let i = walks.length; i--;) { const w = walks[i], dx = w.x - w.a.x, dz = w.z - w.a.z, l = Math.hypot(dx, dz), s = w.sp * dt; if (l <= s) { w.a.x = w.x; w.a.z = w.z; w.a.moving = 0; w.a.back = false; walks.splice(i, 1); w.r(); } else { w.a.x += dx / l * s; w.a.z += dz / l * s; w.a.moving = 1; if (Math.abs(dx) > .1) w.a.dir = dx > 0 ? 1 : -1; } }
-    if (mode === 'play') { play(dt); if (mode === 'play') CH[ci].tick?.(); } if (bringing) bringStep(dt); cartStep?.(dt); follow(dt); active()?.update(dt); actors.forEach(a => a.update(dt, clock));
+    if (mode === 'play') { play(dt); } CH[ci].tick?.(dt); if (bringing) bringStep(dt); cartStep?.(dt); follow(dt); active()?.update(dt); actors.forEach(a => a.update(dt, clock)); sortDepth();
     for (let i = sparks.length; i--;) { const s = sparks[i]; s.l -= dt; s.vy -= 5 * dt; s.h.position.x += s.vx * dt; s.h.position.y += s.vy * dt; s.h.material.opacity = Math.max(0, s.l); if (s.l <= 0) { s.h.removeFromParent(); s.h.material.dispose(); sparks.splice(i, 1); } }
     lights.forEach((l, i) => { const old = seen.has(CH[ci].spots[i].n); l.visible = mode === 'play'; l.position.y = 1.4 + Math.sin(clock * 3 + i) * .15; l.scale.setScalar(old ? .7 : 1.05 + Math.sin(clock * 5 + i) * .25); l.material.opacity = old ? .4 : .9; });
     const c = camTo || { x: hero.x + (mode === 'title' ? 0 : port ? .6 : 1.6), z: hero.z * .45, k: mode === 'title' ? .92 : 1, y: 0 }, e = 1 - Math.exp(-dt * 3.2); cp.x += (c.x - cp.x) * e; cp.z += (c.z - cp.z) * e; ck += (c.k - ck) * e; cy += (c.y - cy) * e;

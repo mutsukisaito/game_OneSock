@@ -133,6 +133,7 @@ export const CAST = {
   aibo: { name: '？？？', color: '#d3182e' }, ton: { name: 'トン', color: '#1257b8' },
   chuta: { name: 'チュウタ', color: '#3a55b0', make: m => paint(mouse(0), m && mouseFace(m, 0)) },
   kakeru: { name: 'カケル', color: '#c04a00' }, hashiru: { name: 'ハシル', color: '#c04a00' }, moko: { name: 'モコ', color: '#6b2fb3' }, fuwa: { name: 'フワ', color: '#c0246c' }, wanda: { name: 'ワンダ', color: '#a85a00' }, nyan: { name: 'ニャンゴロー', color: '#b8351f' },
+  count: { name: 'はくしゃく', color: '#7a1fc0' },
   oyabun: { name: 'おやぶん', color: '#6a35ad', make: m => paint(mouse(1), m && mouseFace(m, 1)) },
 };
 
@@ -181,7 +182,7 @@ export async function loadArt() {
     const im = new Image(); im.src = url; await im.decode(); const n = im.height;
     ['idle', 'back', 'happy', 'sad', 'blink'].forEach((m, i) => {
       const c = Object.assign(document.createElement('canvas'), { width: n, height: n }); c.getContext('2d').drawImage(im, -i * n, 0);
-      memo.set(id + m, c); const pair = { picha: 'pocha', mito: 'ton', kakeru: 'hashiru', shima: 'aibo' }[id]; if (pair) memo.set(pair + m, c);
+      memo.set(id + m, c); const pair = { picha: 'pocha', mito: 'ton', kakeru: 'hashiru' }[id]; if (pair) memo.set(pair + m, c);
     });
   }));
 }
