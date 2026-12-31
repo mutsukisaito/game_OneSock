@@ -11,12 +11,14 @@ npm start        # http://localhost:8000
 
 Three.js と文字の書体はネットから読み込むため、インターネット接続が必要です。記録は遊ぶ人のブラウザの中だけに残り、どこにも送りません。
 
-## ステージ
-1. コインランドリーの うらろじ
-2. おちばの こうえん
-3. ゆうやけの しょうてんがい
-4. はくしゃくの おやしき
-5. しょうねんの いえ
+## 書類
+| 知りたいこと | 書類 |
+|---|---|
+| いまの状態、残っていること、続きの始め方 | [docs/handover.md](docs/handover.md) |
+| 遊び・物語・バトルの仕様 | [docs/spec.md](docs/spec.md) |
+| 決めた理由、やめた案、失敗からの教訓 | [docs/decisions.md](docs/decisions.md) |
+| キャラクターの絵を頼むときの文章 | [docs/character-prompts.md](docs/character-prompts.md) |
+| Claude が最初に読む案内 | [CLAUDE.md](CLAUDE.md) |
 
 ## ファイル
 遊ぶのに必要なものは、すべて `site/` の中です。種類ごとにフォルダを分けています。
@@ -57,14 +59,14 @@ css は `index.html` に書いた順に読みこまれ、あとに書いたも�
 |---|---|
 | `art-src/` | キャラクターの元の絵 |
 | `convert.py` | 元の絵から `site/img/character/` を作る |
-| `character-prompts.md` | キャラクターの絵を頼むときの文章 |
+| `docs/` | 仕様書と引き継ぎの書類 |
 | `tests/` | 自動の試験 |
 
 ## 公開
-いまは非公開です。公開するときは、GitHubの Settings → Pages → Source を「GitHub Actions」にしてから、Actions → 「Webで公開」→ Run workflow を押します（無料プランでは、リポジトリを Public にする必要があります）。
+いまは非公開です。方法のくらべ方と手順は [docs/handover.md](docs/handover.md) にあります。
 
 ## 自動の試験
-`tests/` に、ゲームを自動で遊んで確かめる道具があります（Playwright が必要）。`tests` フォルダで動かします。撮った画面は `tests/` に残ります。同時に動かすときは、`PORT` をずらしてください。
+`tests/` に、ゲームを自動で遊んで確かめる道具があります（Playwright が必要）。はじめに一度 `npm install` をします。`tests` フォルダで動かします。撮った画面は `tests/` に残ります。同時に動かすときは、`PORT` をずらしてください。
 
 | 確かめること | 例 |
 |---|---|
@@ -75,6 +77,7 @@ css は `index.html` に書いた順に読みこまれ、あとに書いたも�
 | バトル（ステージ4） | `PORT=9000 node p.js phone boss 1500 1 fuwa` |
 | 「しらべる」場所 | `PORT=9000 node sp.js 2` |
 | かべをたたく場面 | `PORT=9000 node kn.js phone` |
+| 歩く仲間がチラつかないか（1秒60回、ステージ3） | `PORT=9000 node fl.js 60 3` |
 | ステージの開き方 | `PORT=9000 node lk.js` |
 
 見た目（css）だけを直したときは、`OLD=直す前のsiteフォルダ PORT=9000 node css.js` で、変わった所を一覧にできます。
