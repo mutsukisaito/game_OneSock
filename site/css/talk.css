@@ -1,0 +1,162 @@
+/*
+  会話の画面：ふきだし、説明の帯、えらぶボタン
+
+  ぬい目のある、布の札（クリアの画面で使う）
+*/
+.tag {
+  position: relative;
+  background: var(--cloth);
+  border-radius: 10px;
+  box-shadow: 0 7px 0 #20233a;
+  outline: 2px dashed var(--thread);
+  outline-offset: -10px;
+}
+/* 会話の間、画面全体をおおう。どこをタップしても次へ進む */
+#talk {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 14px calc(18px + var(--b));
+  cursor: pointer;
+}
+.box {
+  position: relative;
+  width: min(720px, 100%);
+}
+/* 話している人の名前 */
+#who {
+  display: block;
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1.3;
+}
+/* ことば。1文字ずつ span に入っていて、.on が付くと見える */
+#line {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  margin: 2px 0 0;
+  font-size: 21px;
+  line-height: 1.75;
+  font-weight: 700;
+}
+#line span {
+  opacity: 0;
+}
+#line span.on {
+  opacity: 1;
+}
+#line span:not(.on) rt {
+  visibility: hidden;
+}
+#line rt {
+  font-size: 0.5em;
+  -webkit-text-stroke: 0;
+}
+/* セリフ：白いふきだしの中の左下に顔。しっぽは話している相手を指す */
+.speech {
+  --f: 104px;
+  background: #fff;
+  border-radius: 26px;
+  padding: 16px 40px 18px calc(var(--f) + 32px);
+  min-height: calc(var(--f) + 24px);
+  box-shadow: 0 6px 0 #20233a55;
+}
+/* ふきだしのしっぽ。--tail は、js が話し手の位置に合わせて決める */
+.speech::before {
+  content: "";
+  position: absolute;
+  left: var(--tail, 50%);
+  top: -15px;
+  margin-left: -13px;
+  border: solid transparent;
+  border-width: 0 13px 17px;
+  border-bottom-color: #fff;
+}
+/* 顔。--c は、話し手の色 */
+.speech #face {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  width: var(--f);
+  height: var(--f);
+  border-radius: 18px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c) 26%, #fff);
+}
+#face canvas {
+  width: 100%;
+  display: block;
+}
+.speech #line {
+  line-height: 1.5;
+}
+/* 説明：顔のない、濃い色の帯 */
+#talk:has(.narr) {
+  padding-inline: 0;
+}
+.narr {
+  width: 100%;
+  background: #1d2036e8;
+  color: #fff;
+  text-align: center;
+  padding: 24px max(28px, calc(50vw - 330px)) 30px;
+}
+.narr #line {
+  font-weight: 500;
+  font-size: 19px;
+}
+.narr #face,
+.narr #who {
+  display: none;
+}
+/* 「次へ」の、小さな三角 */
+#more {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  border: 9px solid transparent;
+  border-top: 12px solid var(--red);
+  border-bottom: 0;
+  animation: bob 0.7s infinite alternate;
+}
+.narr #more {
+  right: calc(50% - 9px);
+  bottom: 10px;
+  border-top-color: #ffcf1a;
+}
+@keyframes bob {
+  to {
+    translate: 0 5px;
+  }
+}
+/* えらぶボタン */
+#choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+#choice:empty {
+  display: none;
+}
+#choice button {
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 26px;
+  background: #ffcf1a;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 17px;
+  box-shadow: 0 4px 0 #a86a00;
+}
+#choice button + button {
+  background: #fffaf0;
+  box-shadow: 0 4px 0 #8b8fa6;
+}
+#talk:has(.asking) {
+  cursor: default;
+}

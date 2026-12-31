@@ -1,0 +1,187 @@
+/*
+  歩いているときの画面：仲間の顔、おもいでボタン、音のボタン、目印
+
+  左上の、仲間とボタンのならび
+*/
+#hud {
+  position: fixed;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  top: calc(12px + var(--t));
+}
+#party {
+  display: flex;
+  gap: 8px;
+}
+/* 仲間1人分の、丸いボタン。.on は仲間がいるとき */
+.btn4 {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #4a5068 0 58%, #3a3f55 60%);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 0 #20233a;
+}
+.btn4 canvas {
+  width: 42px;
+}
+.btn4.on {
+  background: radial-gradient(circle, #fffaf0 0 58%, #ddcdb8 60%);
+}
+/* 仲間がいない場所の、4つの穴 */
+.btn4:not(.on)::after {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(circle, #20233a 0 3px, transparent 3.6px) 0 0/9px 9px;
+}
+/* 別れた仲間にもらった「おもいでボタン」 */
+#mem {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.memo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 37% 37%, #a86a00 0 2.8px, transparent 3.4px),
+    radial-gradient(circle at 63% 37%, #a86a00 0 2.8px, transparent 3.4px),
+    radial-gradient(circle at 37% 63%, #a86a00 0 2.8px, transparent 3.4px),
+    radial-gradient(circle at 63% 63%, #a86a00 0 2.8px, transparent 3.4px),
+    radial-gradient(circle, #ffcf1a 0 56%, #f2a100 58%);
+  box-shadow: 0 3px 0 #20233a;
+}
+/* 進む方向を示す、右はしの矢印 */
+#way {
+  position: fixed;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  top: 52%;
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+#way.on {
+  opacity: 1;
+}
+#way svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 7px #ffcf7a);
+}
+#way path {
+  stroke: #fff3cf;
+  animation: way 1.8s ease-in-out infinite;
+}
+#way path + path {
+  animation-delay: 0.3s;
+}
+/* 矢印が、ゆっくり光ったり消えたりする */
+@keyframes way {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  45% {
+    opacity: 0.95;
+  }
+}
+/* 右上の、音のボタン。aria-pressed="true" は音を消しているとき */
+#mute {
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  top: calc(12px + var(--t));
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #3a3f55;
+  color: #fff;
+  box-shadow: 0 3px 0 #20233a;
+  z-index: 5;
+}
+#mute .off,
+#mute[aria-pressed="true"] .on {
+  display: none;
+}
+#mute[aria-pressed="true"] .off {
+  display: inline;
+}
+#mute[aria-pressed="true"] {
+  color: #aab0c4;
+}
+/* 「はなす」「しらべる」や、お願いの文 */
+#hint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  padding: 1px 12px;
+  border-radius: 14px;
+  background: #20233ab8;
+  color: #fff3cf;
+  font-size: 15px;
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  white-space: nowrap;
+}
+#hint.on {
+  opacity: 1;
+}
+/* 指でなぞったときに出る、丸い目印 */
+#stick {
+  position: fixed;
+  width: 110px;
+  height: 110px;
+  margin: -55px;
+  border-radius: 50%;
+  background: #fffaf02e;
+  border: 2px dashed #fffaf099;
+  pointer-events: none;
+}
+#stick i {
+  position: absolute;
+  left: 31px;
+  top: 31px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fffaf0cc;
+}
+/* 場面によって、いらない部品をかくす（title スタート、scene 物語、fighting バトル） */
+body.title :is(#hud, #way, #hint),
+body.scene :is(#way, #hint),
+body.fighting :is(#hud, #way, #mute, #hint) {
+  display: none;
+}
+/* 指で連れていく場面・引き返す道しるべ */
+body.scene.bring #hint {
+  display: block;
+  opacity: 1;
+}
+body.bring #view {
+  cursor: grab;
+}
+#way.back {
+  scale: -1 1;
+  right: auto;
+  left: 16px;
+}
+/* おもいでボタンの色。ピチャの黄色から、色あいだけを回して作る */
+.memo.kakeru {
+  filter: hue-rotate(-20deg) saturate(1.3);
+}
+.memo.moko {
+  filter: hue-rotate(235deg);
+}
+.memo.fuwa {
+  filter: hue-rotate(290deg);
+}
+.memo.mito {
+  filter: hue-rotate(172deg) saturate(1.1);
+}

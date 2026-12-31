@@ -1,0 +1,753 @@
+/*
+  バトルの画面（4つのバトルに共通の部分と、ステージ1・2）
+
+  どのバトルかは、#battle に付く class で変わる
+    .flow 流れるバトル／.dig 落ち葉（match・pair でも土台に使う）／.practice 練習中
+    .ready 始まる前／.warn 予告／.fast 高速モード／.walled 壁が出ている
+  --u は、画面の大きさに合わせた「1目もり」。部品の大きさは、これの何倍かで決める
+
+  画面を、上から「点数・敵・遊ぶ場所・自分」の4段に分ける
+*/
+#battle {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  grid-template: auto 23fr 31fr 33fr / minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr);
+  padding: 0 max(8px, calc(50vw - 430px)) calc(12px + var(--b));
+  --u: min(1vw, 0.62vh, 6.4px);
+}
+/* 上の段：点数と残り時間 */
+.bar {
+  grid-area: 1/1/2/4;
+  width: min(560px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(8px + var(--t)) 8px 0;
+  color: #fff;
+  z-index: 3;
+}
+/* 点数の札（.me は自分） */
+.pt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 74px;
+  background: #6a35ad;
+  border-radius: 18px;
+  padding: 2px 10px 4px;
+  line-height: 1.15;
+  box-shadow: 0 3px 0 #20233a;
+}
+.pt.me {
+  background: #c3142c;
+}
+.pt small {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pt b {
+  font:
+    400 32px/1 "Mochiy Pop One",
+    sans-serif;
+}
+.mid {
+  flex: 1;
+  text-align: center;
+}
+/* 残り時間。.hurry は、残りわずかのとき */
+#clock {
+  display: block;
+  font:
+    400 30px/1.25 "Mochiy Pop One",
+    sans-serif;
+  text-shadow: 0 3px 0 #20233a;
+  white-space: nowrap;
+}
+#clock.hurry {
+  color: #ffcf1a;
+}
+/* どちらが勝っているかの、つなひきの棒 */
+#tug {
+  height: 14px;
+  border-radius: 7px;
+  background: #8e5bd0;
+  overflow: hidden;
+  box-shadow: 0 3px 0 #20233a;
+}
+#tug i {
+  display: block;
+  height: 100%;
+  width: 50%;
+  background: var(--red);
+  transition: width 0.25s;
+}
+/* 机 */
+.board {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 27%;
+  background: linear-gradient(#8d6b55, #b58f6c 45%, #a07b5e);
+  clip-path: polygon(9% 0, 91% 0, 100% 34%, 100% 100%, 0 100%, 0 34%);
+  z-index: 0;
+}
+.board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, #4a303826 0 3px, transparent 3px 16.6%),
+    linear-gradient(#e0bd93 0 6px, transparent 6px);
+}
+/* 敵のカゴ（.l 左、.r 右） */
+.eb {
+  grid-row: 2;
+  position: relative;
+  z-index: 1;
+  width: calc(var(--u) * 24);
+  margin-bottom: -4%;
+}
+.eb.l {
+  grid-column: 1;
+  justify-self: end;
+}
+.eb.r {
+  grid-column: 3;
+  justify-self: start;
+}
+/* 敵の絵 */
+#riv {
+  grid-area: 2/2;
+  z-index: 1;
+  align-self: end;
+}
+#riv canvas {
+  width: calc(var(--u) * 36);
+  display: block;
+  margin-bottom: calc(var(--u) * -2);
+}
+/* アイテムが出る場所 */
+.lane {
+  grid-area: 3/1/4/4;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  z-index: 2;
+}
+/* 敵のうで。長さと向きは js が変える。#paw は手の先 */
+#arm {
+  z-index: 3;
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u) * -6);
+  width: calc(var(--u) * 7);
+  margin-left: calc(var(--u) * -3.5);
+  background: var(--fur);
+  border: solid #2c1630;
+  border-width: 0 3px;
+  transform-origin: 50% 0;
+}
+#paw {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * -13);
+  width: calc(var(--u) * 17);
+  translate: -50%;
+}
+#paw canvas {
+  width: 100%;
+  display: block;
+}
+#arm.near #paw {
+  animation: near 0.16s infinite alternate;
+}
+@keyframes near {
+  to {
+    translate: -50% 3px;
+    scale: 1.07;
+  }
+}
+#item {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: calc(var(--u) * 32);
+  aspect-ratio: 1;
+  translate: -50%;
+}
+/* アイテム。.held つかんでいる、.next キーボードで選ばれている */
+.it {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  z-index: 1;
+  filter: drop-shadow(0 7px 0 #3d252f66);
+}
+.it.held {
+  z-index: 5;
+  scale: 1.12;
+  filter: drop-shadow(0 18px 0 #3d252f55);
+}
+.it.next {
+  outline: 4px dashed #ffdf4a;
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+/* 流れるベルト */
+#belt {
+  display: none;
+  position: absolute;
+  left: -50vw;
+  right: -50vw;
+  top: 50%;
+  height: calc(var(--u) * 27);
+  translate: 0 -50%;
+  background: repeating-linear-gradient(90deg, #59606f 0 40px, #474d5c 40px 44px, #6d7484 44px 48px);
+  border: solid #2f3444;
+  border-width: 6px 0;
+  box-shadow: 0 6px 0 #3d252f66;
+}
+.flow #belt {
+  display: block;
+}
+/* ベルトの両はしをかくすトンネル（「むずかしい」だけ） */
+#battle .tun {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  translate: 0 -50%;
+  width: calc(50vw + var(--tun));
+  height: calc(var(--u) * 33);
+  background:
+    linear-gradient(#ffffff2e 0 5px, transparent 5px),
+    repeating-linear-gradient(90deg, #8d5f45 0 22px, #7d523b 22px 25px);
+  border: solid #3b2430;
+  border-width: 4px 0;
+  box-shadow: 0 7px 0 #3d252f66;
+}
+#battle.tunnel.flow .tun {
+  display: block;
+}
+.tun.l {
+  left: -50vw;
+}
+.tun.r {
+  right: -50vw;
+}
+.tun::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  background: repeating-linear-gradient(135deg, #ffcf1a 0 8px, #3b2430 8px 16px);
+}
+.tun.l::after {
+  right: 0;
+}
+.tun.r::after {
+  left: 0;
+}
+/* ピチャの、水の壁 */
+#dam {
+  position: absolute;
+  z-index: 3;
+  left: -50vw;
+  right: -50vw;
+  top: 0;
+  height: calc(var(--u) * 9);
+  background-size: calc(var(--u) * 16) 100%;
+  image-rendering: pixelated;
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
+  pointer-events: none;
+}
+.walled #dam {
+  opacity: 0.92;
+  transform: none;
+  animation: wave 1s linear infinite;
+}
+@keyframes wave {
+  to {
+    background-position-x: calc(var(--u) * 16);
+  }
+}
+/* 練習中は、点数や敵の手をかくす */
+.practice :is(.pt, #tug) {
+  visibility: hidden;
+}
+.practice:not(.teach) #arm {
+  visibility: hidden;
+}
+.practice:not(.teach) #wall {
+  opacity: 0.35;
+}
+#battle #shout {
+  z-index: 6;
+}
+.flow .lane {
+  z-index: 4;
+  pointer-events: none;
+}
+/* 予告や高速モードのときの、赤いわく */
+.board::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+  box-shadow:
+    inset 0 0 0 10px #f0263c,
+    inset 0 0 70px 10px #f0263cbb;
+}
+:is(.warn, .fast) .board::after {
+  opacity: 1;
+}
+.warn .board::after {
+  animation: warn 0.3s infinite alternate;
+}
+@keyframes warn {
+  from {
+    opacity: 0.25;
+  }
+}
+:is(.warn, .fast) #riv {
+  filter: drop-shadow(0 0 10px #ff2a3f) saturate(1.4);
+}
+.fast #riv {
+  animation: near2 0.12s infinite alternate;
+}
+@keyframes near2 {
+  to {
+    translate: 3px 0;
+  }
+}
+/* 自分のカゴ（.l 左、.r 右、.m まんなか） */
+.bk {
+  grid-row: 4;
+  z-index: 2;
+  border: 0;
+  background: none;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  touch-action: none;
+  transition: filter 0.2s;
+}
+.bk.l {
+  grid-column: 1;
+}
+.bk.r {
+  grid-column: 3;
+}
+.bk b {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 20px;
+  padding: 2px 14px;
+  margin-top: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-size: clamp(15px, 4vw, 20px);
+}
+.pic {
+  position: relative;
+  width: 100%;
+  max-width: calc(var(--u) * 36);
+  display: block;
+}
+.wicker {
+  width: 100%;
+  display: block;
+  position: relative;
+}
+.sample {
+  width: 46%;
+  position: absolute;
+  left: 27%;
+  bottom: 84%;
+}
+/* 下のまんなか：シマと、なかまのボタン */
+.hero {
+  grid-area: 4/2;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.self {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* 水の壁のボタン。.call は「ここをタップ」と教えるとき */
+#wall {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  background: #39a8f0;
+  box-shadow: 0 5px 0 #14558c;
+  padding: 0;
+  touch-action: none;
+  flex: none;
+}
+#wall:disabled {
+  filter: grayscale(0.8) brightness(0.7);
+}
+#wall:active {
+  translate: 0 3px;
+}
+#wall.call {
+  animation: call 0.45s infinite alternate;
+}
+@keyframes call {
+  to {
+    scale: 1.2;
+    box-shadow:
+      0 5px 0 #14558c,
+      0 0 0 8px #ffdf4a;
+  }
+}
+#wallpic {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#wallpic canvas {
+  width: 100%;
+  display: block;
+}
+#wallpic.btn {
+  width: 38px;
+  height: 38px;
+  margin: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffcf1a 0 56%, #f2a100 58%);
+}
+/* 残り回数の ●○ */
+#pips {
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  translate: -50%;
+  background: #14558c;
+  color: #fff;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 7px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+/* 自分（シマ）の絵 */
+#you canvas {
+  width: calc(var(--u) * 27);
+  display: block;
+}
+/* 「ミトの まもり」の札 */
+#shield {
+  font-size: 14px;
+  font-weight: 700;
+  background: #1257b8;
+  color: #fff;
+  border-radius: 12px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+/* 始まる前は、カゴを暗くしておく */
+.ready :is(.bk, .eb) {
+  filter: brightness(0.38) saturate(0.5);
+}
+.bk.here .pic {
+  animation: here 0.4s 6 alternate;
+}
+@keyframes here {
+  to {
+    scale: 1.12;
+  }
+}
+/* 指をはなすと入るカゴを、大きく見せる */
+.bk.aim .pic {
+  scale: 1.12;
+}
+.bk.aim b {
+  background: var(--red);
+}
+/* カゴに入ったときの、ぽよんとした動き */
+.hit {
+  animation: hit 0.25s;
+}
+@keyframes hit {
+  40% {
+    scale: 1.1 0.86;
+  }
+}
+/* 落ち葉のバトル */
+.bk.m,
+.dig .eb {
+  display: none;
+}
+#battle.dig {
+  grid-template-rows: auto 15fr 46fr 22fr 70px;
+}
+.dig.three .bk.m {
+  display: flex;
+  grid-column: 2;
+}
+.dig .lane {
+  z-index: 4;
+  pointer-events: none;
+}
+.dig .board {
+  top: 21%;
+  background: linear-gradient(#69654f, #8a7f5f 40%, #7a6f55);
+  clip-path: polygon(7% 0, 93% 0, 100% 22%, 100% 100%, 0 100%, 0 22%);
+}
+.dig #riv canvas {
+  width: calc(var(--u) * 32);
+}
+.dig #item {
+  visibility: hidden;
+}
+.dig .pic {
+  max-width: calc(var(--u) * 28);
+}
+.dig .bk b {
+  font-size: clamp(14px, 3.7vw, 18px);
+  margin-top: 3px;
+}
+.dig .sample {
+  bottom: 80%;
+}
+.dig .hero {
+  grid-area: 5/1/6/4;
+  flex-direction: row;
+  height: auto;
+  align-items: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+.dig .self {
+  flex-direction: row;
+  gap: 8px;
+}
+.dig #you canvas {
+  width: 62px;
+}
+.dig #wall {
+  order: 2;
+  width: 58px;
+  height: 58px;
+}
+/* なかまの力のボタン（カケル・フワ・ゴロウ） */
+#dash {
+  order: 0;
+}
+#dash {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  background: #ffb52e;
+  box-shadow: 0 5px 0 #a85a00;
+  padding: 0;
+  touch-action: none;
+  flex: none;
+}
+#dash:disabled {
+  filter: grayscale(0.8) brightness(0.7);
+}
+#dash:active {
+  translate: 0 3px;
+}
+#dash.call {
+  animation: call 0.45s infinite alternate;
+}
+#dashpic canvas {
+  width: 100%;
+  display: block;
+  margin-top: -8px;
+}
+/* 残り回数の ●○ */
+#dpips {
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  translate: -50%;
+  background: #a85a00;
+  color: #fff;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 7px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+/* 落ち葉の山。.glow は、モコが光らせているとき */
+.pile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  display: block;
+  filter: drop-shadow(0 4px 0 #3d252f66);
+}
+.pile.glow {
+  filter: drop-shadow(0 0 8px #e9c6ff) drop-shadow(0 0 3px #fff) brightness(1.25);
+}
+.it.glow {
+  filter: drop-shadow(0 0 7px #fff);
+}
+.pile.next {
+  outline: 4px dashed #ffdf4a;
+  border-radius: 14px;
+}
+/* 散る葉 */
+.leaf {
+  position: absolute;
+  width: 9px;
+  height: 7px;
+  border-radius: 1px;
+  z-index: 4;
+}
+.dashing .board::after {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 0 8px #ffcf1a,
+    inset 0 0 60px 8px #ffcf1a99;
+}
+.practice.dig #arm {
+  visibility: hidden;
+}
+.practice.dig #wall {
+  opacity: 0.35;
+}
+/* 「ぶるぶる」の予告と、画面のゆれ */
+.dig.warn #riv {
+  animation: near2 0.08s infinite alternate;
+}
+.gust .lane {
+  animation: gust 0.5s;
+}
+@keyframes gust {
+  20% {
+    translate: 9px;
+  }
+  50% {
+    translate: -9px;
+  }
+  80% {
+    translate: 5px;
+  }
+}
+.dig #shout {
+  top: 44%;
+}
+
+/* 画面のまんなかに出る、大きな文字。.good 黄色、.bad 水色、.num 数字 */
+#shout {
+  white-space: pre-line;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 37%;
+  margin: 0;
+  text-align: center;
+  font:
+    400 clamp(30px, 7vw, 52px)/1.2 "Mochiy Pop One",
+    sans-serif;
+  pointer-events: none;
+  opacity: 0;
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 9px var(--ink);
+  z-index: 3;
+}
+#shout.good {
+  color: #ffdf4a;
+}
+#shout.bad {
+  color: #a9d2ff;
+}
+#shout.num {
+  font-size: clamp(56px, 17vw, 120px);
+}
+#shout.mini {
+  font-size: clamp(32px, 8vw, 56px);
+}
+#shout.stay {
+  opacity: 1;
+}
+.flow #shout {
+  top: 59%;
+}
+#shout.pop {
+  animation: pop 0.9s both;
+}
+#shout.big.pop {
+  animation: pop 1.9s both;
+  font-size: clamp(48px, 12vw, 92px);
+}
+/* 文字が、ぽんと出て消える */
+@keyframes pop {
+  0% {
+    opacity: 0;
+    scale: 0.5;
+  }
+  15% {
+    opacity: 1;
+    scale: 1.12;
+  }
+  25%,
+  80% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* カゴへ飛んでいく絵 */
+.fly {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+}
+/* まちがえたときに、横にゆれる */
+.shake {
+  animation: shake 0.4s;
+}
+@keyframes shake {
+  25% {
+    translate: -12px;
+  }
+  50% {
+    translate: 12px;
+  }
+  75% {
+    translate: -7px;
+  }
+}

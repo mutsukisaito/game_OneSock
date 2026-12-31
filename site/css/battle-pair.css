@@ -1,0 +1,116 @@
+/*
+  ペアづくりのバトル
+  （ステージ4と、ステージ5の「みんなで」。ちがう所だけを書く）
+*/
+#battle.pair {
+  grid-template-rows: auto 14fr 68fr 70px;
+}
+.pair .bk {
+  display: none;
+}
+.pair .hero {
+  grid-area: 4/1/5/4;
+  z-index: 5;
+}
+.pair .bar {
+  z-index: 5;
+}
+.pair .board {
+  top: 19%;
+  background: radial-gradient(ellipse at 50% 40%, #6b4a5e, #46324e 75%);
+  clip-path: polygon(6% 0, 94% 0, 100% 15%, 100% 100%, 0 100%, 0 15%);
+}
+.pair .board::before {
+  background:
+    repeating-linear-gradient(90deg, #2a1c3626 0 3px, transparent 3px 16.6%),
+    linear-gradient(#c9a060 0 6px, transparent 6px);
+}
+.pair .it.aim {
+  filter: drop-shadow(0 0 8px #ffdf4a) brightness(1.12);
+}
+/* 「まっくら」の幕。指のまわりだけ明るい */
+#night {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+.night #night {
+  opacity: 1;
+}
+.night .it.glow,
+.night .it.next {
+  z-index: 5;
+}
+/* キーボードで遊ぶときの、← ↓ → の札 */
+.keytag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  background: var(--ink);
+  color: #ffdf4a;
+  border-radius: 12px;
+  padding: 0 9px;
+  font-size: 20px;
+  line-height: 28px;
+}
+/* 「さいごの ひとくみ」のとき */
+.fin #riv {
+  opacity: 0.45;
+}
+.fin :is(#arm, .self, #wall, #dash) {
+  visibility: hidden;
+}
+.pair.fin .board {
+  background: radial-gradient(ellipse at 50% 45%, #8a627a, #5a4166 75%);
+}
+.pair.fin #shout {
+  top: 24%;
+}
+.pair .two {
+  z-index: 3;
+  filter: none;
+  will-change: transform;
+} /* 動く絵は専用の層で描き、通ったあとに影の線を残さない */
+.it,
+.fly {
+  will-change: transform;
+}
+/* 低い画面（スマホの横持ち） */
+@media (max-height: 480px) {
+  #battle.pair {
+    grid-template-rows: auto 14fr 78fr;
+  }
+  .pair .hero {
+    grid-area: auto;
+  }
+  .pair.fin #shout {
+    top: 16%;
+  }
+}
+/*
+  みんなで ペアづくり・エンディング
+  負けがないので、点数や敵の手をかくす
+*/
+.coop :is(.pt, #arm, #wall, #dash) {
+  visibility: hidden;
+}
+.coop #tug {
+  background: #4a4d6c;
+}
+.coop #tug i {
+  background: #ffcf5a;
+}
+.coop .board {
+  background: radial-gradient(ellipse at 50% 40%, #8a7f86, #5f5c74 75%);
+}
+.coop.fin #riv {
+  opacity: 1;
+}
+.coop.fin #shout {
+  top: 23%;
+  font-size: clamp(24px, 6vw, 44px);
+}
