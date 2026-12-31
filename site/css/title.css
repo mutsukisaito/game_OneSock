@@ -1,9 +1,15 @@
+/*
+  スタート画面：題名、ステージと難しさのボタン
+
+  ボタンを押している間は、少し下がる
+*/
 #play:active,
 #again:active {
   translate: 0 4px;
   box-shadow: none;
 }
 
+/* スタート画面全体 */
 #start {
   position: fixed;
   inset: 0;
@@ -15,6 +21,7 @@
   text-align: center;
   background: linear-gradient(#20233acc, #20233a00 55%);
 }
+/* 題名。白い文字に、赤い太いふち */
 h1 {
   font:
     400 clamp(44px, 12vw, 104px)/1.1 "Mochiy Pop One",
@@ -29,6 +36,7 @@ h1 {
 h1 span {
   display: inline-block;
 }
+/* 漢字の上の、ふりがな */
 rt {
   font-size: 0.3em;
   -webkit-text-stroke-width: 6px;
@@ -39,6 +47,7 @@ rt {
   font-size: clamp(17px, 2.6vw, 24px);
   text-shadow: 0 2px 0 #20233a;
 }
+/* 大きな黄色いボタン（はじめる・もどる・次へ） */
 #play,
 #again,
 #next {
@@ -63,11 +72,13 @@ rt {
 #chapters {
   margin-top: auto;
 }
+/* クリアしたステージの ★ */
 .seg button.done::after {
   content: "★";
   color: #e79a00;
   margin-left: 4px;
 }
+/* 横にならんだ、えらぶボタンの列。aria-checked="true" は、えらばれているもの */
 .seg {
   display: flex;
   gap: 4px;
@@ -94,6 +105,7 @@ rt {
 #play {
   margin-top: 18px;
 }
+/* 読みこみ中で、まだ押せないとき */
 #play:disabled {
   background: #b9b3ae;
   box-shadow: 0 6px 0 #6d6872;
@@ -104,6 +116,7 @@ rt {
   margin-top: 14px;
   text-shadow: 0 1px 3px #20233a;
 }
+/* ステージのボタン 1〜5 */
 #chapters {
   align-items: center;
 }
@@ -127,6 +140,7 @@ rt {
   top: -4px;
   font-size: 14px;
 }
+/* まだ遊べないステージの、かぎの印 */
 #chapters button:disabled::after {
   content: "";
   position: absolute;
@@ -138,6 +152,7 @@ rt {
   background: currentColor;
   box-shadow: 0 -4px 0 -2px currentColor;
 }
+/* とても細い画面 */
 @media (max-width: 350px) {
   #chapters {
     gap: 0;
@@ -151,6 +166,7 @@ rt {
   }
 }
 
+/* まだ遊べないステージは、うすくする */
 #chapters button:disabled {
   opacity: 0.45;
 }

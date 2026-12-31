@@ -1,4 +1,7 @@
-/* 相手さがしのバトル */
+/*
+  相手さがしのバトル
+  （ステージ3。battle.css の .dig を土台にして、ちがう所だけを書く）
+*/
 #battle.match {
   grid-template-rows: auto 15fr 44fr 24fr 70px;
 }
@@ -10,6 +13,7 @@
 .match .bk b {
   display: none;
 }
+/* カゴで待っている片方 */
 .match .bk .sample {
   width: 74%;
   left: 13%;
@@ -24,6 +28,7 @@
 .match .bk.here .sample {
   filter: drop-shadow(0 0 7px #fff);
 }
+/* そろったときの、ハート */
 .heart {
   position: fixed;
   z-index: 7;
@@ -33,6 +38,7 @@
   paint-order: stroke fill;
   pointer-events: none;
 }
+/* フワの力で、敵がねむっているとき */
 .napping .board::after {
   opacity: 1;
   box-shadow:
@@ -44,6 +50,7 @@
   rotate: -8deg;
 }
 
+/* 低い画面（スマホの横持ち） */
 @media (max-height: 480px) {
   #battle.match {
     grid-template-rows: auto 15fr 46fr 32fr;

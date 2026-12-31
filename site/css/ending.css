@@ -1,3 +1,4 @@
+/* エンディング：1枚ずつの絵と、ことば */
 #ending {
   position: fixed;
   inset: 0;
@@ -41,6 +42,7 @@
 #ending.in p {
   animation: slide 0.7s 0.35s both;
 }
+/* 絵とことばが、ふわっと出る */
 @keyframes slide {
   from {
     opacity: 0;
@@ -50,6 +52,7 @@
     opacity: 1;
   }
 }
+/* 低い画面（スマホの横持ち） */
 @media (max-height: 480px) {
   #ending {
     gap: 8px;

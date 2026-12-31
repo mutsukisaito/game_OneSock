@@ -10,7 +10,7 @@ import { buildStreet } from '../world/street.js';
 import { buildRoof } from '../world/roof.js';
 import { makeWorld } from '../world/tools.js';
 
-export let renderer; // 3Dの絵を画面に描く道具
+let renderer; // 3Dの絵を画面に描く道具
 export let post; // 描いた絵に、ぼけ・光のにじみ・色の調整をくわえる道具
 export let camera;
 
@@ -22,6 +22,7 @@ const builds = [buildStreet, buildPark, buildRoof, buildManor, buildHome];
 // i 番目のステージの景色に切りかえる
 export const enterWorld = (i) => {
   game.world = worlds[i] ??= makeWorld(touch, builds[i]);
+  // 景色が持っている scene と solids を、すぐ使えるように game に写す
   ({ scene: game.scene, solids: game.solids } = game.world);
 };
 
@@ -29,6 +30,7 @@ export const enterWorld = (i) => {
 export const resizeScreen = () => {
   const w = innerWidth,
     h = innerHeight,
+    // pr … 1つの点を、どれだけ細かく描くか（画質が低いほど、あらく軽くなる）
     pr = Math.min(devicePixelRatio || 1, [0.8, 1.25, 2][game.quality]);
   renderer.setPixelRatio(pr);
   renderer.setSize(w, h, false);

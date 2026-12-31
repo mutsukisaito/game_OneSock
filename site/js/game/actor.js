@@ -44,17 +44,21 @@ const blobShadow = () =>
 // 1人のキャラクター
 //   x 左右の位置／z 奥行き／y 床からの高さ／dir 向き（1 右、-1 左）
 //   mood 表情／back うしろ向きか／moving 歩いているか／float 浮かんでいるか（伯爵）
+// （this は「このキャラクター自身」という意味）
 class Actor {
+  // 作るとき。s は大きさ
   constructor(id, x, z, s = 2.1) {
     this.id = id;
     this.x = x;
     this.z = z;
     this.y = 0;
+    // 上へ動く速さ（はねるのに使う）
     this.vy = 0;
     this.s = s;
     this.dir = 1;
     this.mood = 'idle';
     this.back = false;
+    // 動きのずれ。全員が同時にまばたきしないようにする
     this.ph = Math.random() * 6;
     this.moving = 0;
     this.spin = 0;
@@ -66,14 +70,17 @@ class Actor {
     });
     const g = new T.PlaneGeometry(1, 1);
     g.translate(0, 0.45, 0);
+    // m … キャラクターの板
     this.m = new T.Mesh(g, this.mat);
     this.m.castShadow = true;
+    // sh … 足もとの影
     this.sh = new T.Mesh(new T.PlaneGeometry(1, 1), blobShadow());
     this.sh.rotation.x = -Math.PI / 2;
     this.sh.scale.set(s * 1.15, s * 0.6, 1);
     game.scene.add(this.m, this.sh);
     this.show('idle');
   }
+  // 表情を変える
   show(m) {
     const t = spriteTexture(this.id, m);
     if (this.mat.map !== t) {
@@ -81,24 +88,30 @@ class Actor {
       this.mat.map = this.mat.emissiveMap = t;
     }
   }
+  // ぴょんとはねる
   hop(v = 5) {
     if (this.y <= 0.01) this.vy = v;
   }
+  // 相手 o のほうを向く
   face(o) {
     this.dir = o.x >= this.x ? 1 : -1;
     this.back = false;
   }
+  // 毎回の描き直しで呼ばれる。t は時刻
   update(dt, t) {
+    // 重力で落ちる。床についたら止まる
     this.vy -= 22 * dt;
     this.y += this.vy * dt;
     if (this.y < 0) {
       this.y = 0;
       this.vy = 0;
     }
+    // w 歩くときのはずみ／br 息をする動き／blink まばたきする時間か
     const w = this.moving ? Math.abs(Math.sin(t * 9 + this.ph)) : 0,
       br = Math.sin(t * 2.4 + this.ph) * 0.018,
       blink = (t + this.ph) % 3.6 < 0.13;
     this.show(this.back ? 'back' : this.mood !== 'idle' ? this.mood : blink ? 'blink' : 'idle');
+    // sq … のびちぢみ（たてにのびたら、横はちぢむ）
     const sq = this.moving ? 0.94 + w * 0.1 : 1 + br + Math.min(0.14, Math.abs(this.vy) * 0.02);
     const fly = this.float ? 0.5 + Math.sin(t * 1.9 + this.ph) * 0.14 : 0;
     this.m.scale.set(this.s * (2 - sq) * this.dir, this.s * sq, 1);
@@ -106,6 +119,7 @@ class Actor {
     this.m.rotation.set(PITCH, 0, this.spin + (this.moving ? Math.sin(t * 9 + this.ph) * 0.07 : 0));
     this.sh.position.set(this.x, 0.04, this.z + 0.05);
   }
+  // 画面からいなくなる
   remove() {
     this.m.removeFromParent();
     this.sh.removeFromParent();

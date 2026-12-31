@@ -1,7 +1,9 @@
-// 最終章「しょうねんの いえ」：夜明け前の町から、朝の少年の部屋まで（右へ進むほど空が明るくなる）
+// ステージ5「しょうねんの いえ」：夜明け前の町から、朝の少年の部屋まで（右へ進むほど空が明るくなる）
 import * as T from 'three';
 import { item } from '../art/sprites.js';
 
+// 使っている道具（box 箱、cyl 円柱、panel 絵の板、halo 光、lamp 明かり など）の説明は tools.js にある
+// 数字はたいてい、大きさのあとに 場所 (x 左右, y 高さ, z 奥行き)
 export function buildHome(k) {
   const {
     scene,
@@ -20,8 +22,6 @@ export function buildHome(k) {
     canvas,
     tex,
     rnd,
-    glowTex,
-    low,
   } = k;
   scene.background = new T.Color('#2c3454');
   scene.fog = new T.Fog('#3a4266', 38, 92);

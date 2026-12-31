@@ -1,3 +1,9 @@
+/*
+  画面の大きさに合わせた調整
+  ほかのファイルの見た目を上書きするので、読みこむ順番が大事
+
+  細い画面（スマホの縦持ち）
+*/
 @media (max-width: 560px) {
   #line {
     font-size: 19px;
@@ -26,6 +32,7 @@
     width: 35px;
   }
 }
+/* 低い画面（スマホの横持ち） */
 @media (max-height: 480px) {
   #battle {
     --u: min(0.8vw, 0.78vh);
@@ -146,6 +153,7 @@
     margin: 4px 0;
   }
 }
+/* 「動きを減らす」設定の人には、くり返す動きを止める */
 @media (prefers-reduced-motion: reduce) {
   #way path,
   #more,

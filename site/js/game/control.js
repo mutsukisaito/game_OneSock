@@ -10,6 +10,7 @@ import { STAGES, scenes } from '../story/index.js';
 // いま押している方向キー（'u' 上、'd' 下、'l' 左、'r' 右）
 export const keys = new Set();
 
+// どのキーが、どの向きか（矢印と WASD）
 const KEYS = {
   ArrowUp: 'u',
   w: 'u',
@@ -42,6 +43,7 @@ export const pointsOfInterest = () => [
 ];
 
 // 光や相手をえらぶと、そばまで歩いてから内容をひらく
+// （相手とは重ならないよう、少し手前で止まる）
 const approach = (a) => {
   game.visiting = a;
   game.target = { x: a.talk ? a.x + (chara.hero.x < a.x ? -1.9 : 1.9) : a.x, z: a.talk ? a.z : a.z + 1.1 };
@@ -70,6 +72,7 @@ const blocked = (x, z) =>
 
 // 歩ける間、毎回の描き直しのたびに呼ばれる：移動、物語の始まり、近くの相手さがし
 export function updatePlay(dt) {
+  // 1. 進みたい向き (x, z) を決める：キー → 指でなぞる → タップした場所 の順に見る
   let x = 0,
     z = 0;
   if (keys.size) {
@@ -81,6 +84,7 @@ export function updatePlay(dt) {
   } else if (game.target) {
     x = game.target.x - chara.hero.x;
     z = game.target.z - chara.hero.z;
+    // 2. その向きへ進む。左右と前後を別々に調べるので、壁ぞいにすべって歩ける
     const l = Math.hypot(x, z);
     if (l < 0.15) {
       game.target = null;
@@ -103,6 +107,7 @@ export function updatePlay(dt) {
       chara.hero.back = z < 0 && Math.abs(z) > Math.abs(x) * 1.2;
     } else game.target = null;
   } else chara.hero.back = false;
+  // 3. 決められた場所をこえたら、物語の場面を始める
   const on = STAGES[game.stageIndex].on.find(
     (e) => e[0] === game.step && (e[3] ? chara.hero.x < e[1] : chara.hero.x > e[1]),
   );
@@ -110,11 +115,13 @@ export function updatePlay(dt) {
     if (on[2] === 'end') game.step++;
     return scenes[on[2]]();
   }
+  // 4. 話しかけに向かっていて、着いたら始める
   if (game.visiting) {
     const g = Math.hypot(game.visiting.x - chara.hero.x, game.visiting.z - chara.hero.z);
     if (!game.target && g < 5) return visit();
     if (!game.target) game.visiting = null;
   }
+  // 5. いちばん近くの、話せる相手やしらべる場所をさがす
   game.nearby =
     pointsOfInterest()
       .map((s) => [Math.hypot(s.x - chara.hero.x, s.z - chara.hero.z), s])

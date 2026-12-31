@@ -1,3 +1,13 @@
+/*
+  バトルの画面（4つのバトルに共通の部分と、ステージ1・2）
+
+  どのバトルかは、#battle に付く class で変わる
+    .flow 流れるバトル／.dig 落ち葉（match・pair でも土台に使う）／.practice 練習中
+    .ready 始まる前／.warn 予告／.fast 高速モード／.walled 壁が出ている
+  --u は、画面の大きさに合わせた「1目もり」。部品の大きさは、これの何倍かで決める
+
+  画面を、上から「点数・敵・遊ぶ場所・自分」の4段に分ける
+*/
 #battle {
   position: fixed;
   inset: 0;
@@ -9,6 +19,7 @@
   padding: 0 max(8px, calc(50vw - 430px)) calc(12px + var(--b));
   --u: min(1vw, 0.62vh, 6.4px);
 }
+/* 上の段：点数と残り時間 */
 .bar {
   grid-area: 1/1/2/4;
   width: min(560px, 100%);
@@ -20,6 +31,7 @@
   color: #fff;
   z-index: 3;
 }
+/* 点数の札（.me は自分） */
 .pt {
   display: flex;
   flex-direction: column;
@@ -48,6 +60,7 @@
   flex: 1;
   text-align: center;
 }
+/* 残り時間。.hurry は、残りわずかのとき */
 #clock {
   display: block;
   font:
@@ -59,6 +72,7 @@
 #clock.hurry {
   color: #ffcf1a;
 }
+/* どちらが勝っているかの、つなひきの棒 */
 #tug {
   height: 14px;
   border-radius: 7px;
@@ -73,6 +87,7 @@
   background: var(--red);
   transition: width 0.25s;
 }
+/* 机 */
 .board {
   position: absolute;
   left: 0;
@@ -91,6 +106,7 @@
     repeating-linear-gradient(90deg, #4a303826 0 3px, transparent 3px 16.6%),
     linear-gradient(#e0bd93 0 6px, transparent 6px);
 }
+/* 敵のカゴ（.l 左、.r 右） */
 .eb {
   grid-row: 2;
   position: relative;
@@ -106,6 +122,7 @@
   grid-column: 3;
   justify-self: start;
 }
+/* 敵の絵 */
 #riv {
   grid-area: 2/2;
   z-index: 1;
@@ -116,6 +133,7 @@
   display: block;
   margin-bottom: calc(var(--u) * -2);
 }
+/* アイテムが出る場所 */
 .lane {
   grid-area: 3/1/4/4;
   width: 100%;
@@ -123,6 +141,7 @@
   position: relative;
   z-index: 2;
 }
+/* 敵のうで。長さと向きは js が変える。#paw は手の先 */
 #arm {
   z-index: 3;
   position: absolute;
@@ -163,6 +182,7 @@
   aspect-ratio: 1;
   translate: -50%;
 }
+/* アイテム。.held つかんでいる、.next キーボードで選ばれている */
 .it {
   position: absolute;
   left: 0;
@@ -181,6 +201,7 @@
   outline-offset: 2px;
   border-radius: 14px;
 }
+/* 流れるベルト */
 #belt {
   display: none;
   position: absolute;
@@ -197,6 +218,7 @@
 .flow #belt {
   display: block;
 }
+/* ベルトの両はしをかくすトンネル（「むずかしい」だけ） */
 #battle .tun {
   display: none;
   position: absolute;
@@ -235,6 +257,7 @@
 .tun.r::after {
   left: 0;
 }
+/* ピチャの、水の壁 */
 #dam {
   position: absolute;
   z-index: 3;
@@ -262,6 +285,7 @@
     background-position-x: calc(var(--u) * 16);
   }
 }
+/* 練習中は、点数や敵の手をかくす */
 .practice :is(.pt, #tug) {
   visibility: hidden;
 }
@@ -278,6 +302,7 @@
   z-index: 4;
   pointer-events: none;
 }
+/* 予告や高速モードのときの、赤いわく */
 .board::after {
   content: "";
   position: absolute;
@@ -310,6 +335,7 @@
     translate: 3px 0;
   }
 }
+/* 自分のカゴ（.l 左、.r 右、.m まんなか） */
 .bk {
   grid-row: 4;
   z-index: 2;
@@ -358,6 +384,7 @@
   left: 27%;
   bottom: 84%;
 }
+/* 下のまんなか：シマと、なかまのボタン */
 .hero {
   grid-area: 4/2;
   z-index: 3;
@@ -373,6 +400,7 @@
   flex-direction: column;
   align-items: center;
 }
+/* 水の壁のボタン。.call は「ここをタップ」と教えるとき */
 #wall {
   position: relative;
   width: 66px;
@@ -418,6 +446,7 @@
   border-radius: 50%;
   background: radial-gradient(circle, #ffcf1a 0 56%, #f2a100 58%);
 }
+/* 残り回数の ●○ */
 #pips {
   position: absolute;
   left: 50%;
@@ -432,10 +461,12 @@
   letter-spacing: 2px;
   white-space: nowrap;
 }
+/* 自分（シマ）の絵 */
 #you canvas {
   width: calc(var(--u) * 27);
   display: block;
 }
+/* 「ミトの まもり」の札 */
 #shield {
   font-size: 14px;
   font-weight: 700;
@@ -445,6 +476,7 @@
   padding: 0 10px;
   white-space: nowrap;
 }
+/* 始まる前は、カゴを暗くしておく */
 .ready :is(.bk, .eb) {
   filter: brightness(0.38) saturate(0.5);
 }
@@ -456,12 +488,14 @@
     scale: 1.12;
   }
 }
+/* 指をはなすと入るカゴを、大きく見せる */
 .bk.aim .pic {
   scale: 1.12;
 }
 .bk.aim b {
   background: var(--red);
 }
+/* カゴに入ったときの、ぽよんとした動き */
 .hit {
   animation: hit 0.25s;
 }
@@ -527,6 +561,7 @@
   width: 58px;
   height: 58px;
 }
+/* なかまの力のボタン（カケル・フワ・ゴロウ） */
 #dash {
   order: 0;
 }
@@ -556,6 +591,7 @@
   display: block;
   margin-top: -8px;
 }
+/* 残り回数の ●○ */
 #dpips {
   position: absolute;
   left: 50%;
@@ -570,6 +606,7 @@
   letter-spacing: 2px;
   white-space: nowrap;
 }
+/* 落ち葉の山。.glow は、モコが光らせているとき */
 .pile {
   position: absolute;
   left: 0;
@@ -588,6 +625,7 @@
   outline: 4px dashed #ffdf4a;
   border-radius: 14px;
 }
+/* 散る葉 */
 .leaf {
   position: absolute;
   width: 9px;
@@ -607,6 +645,7 @@
 .practice.dig #wall {
   opacity: 0.35;
 }
+/* 「ぶるぶる」の予告と、画面のゆれ */
 .dig.warn #riv {
   animation: near2 0.08s infinite alternate;
 }
@@ -628,6 +667,7 @@
   top: 44%;
 }
 
+/* 画面のまんなかに出る、大きな文字。.good 黄色、.bad 水色、.num 数字 */
 #shout {
   white-space: pre-line;
   position: fixed;
@@ -671,6 +711,7 @@
   animation: pop 1.9s both;
   font-size: clamp(48px, 12vw, 92px);
 }
+/* 文字が、ぽんと出て消える */
 @keyframes pop {
   0% {
     opacity: 0;
@@ -689,11 +730,13 @@
     opacity: 0;
   }
 }
+/* カゴへ飛んでいく絵 */
 .fly {
   position: fixed;
   z-index: 4;
   pointer-events: none;
 }
+/* まちがえたときに、横にゆれる */
 .shake {
   animation: shake 0.4s;
 }

@@ -75,14 +75,18 @@ export const PAIR = {
   normal: { reach: [3.1, 2.4], count: 10, pairs: 3, like: 0.35, every: 11, dark: 3.5, hit: 0.4, keep: 0.4 },
   hard: { reach: [2.4, 1.6], count: 12, pairs: 3, like: 0.75, every: 9, dark: 4.5, hit: 0.6, keep: 0.6 },
 };
+// ---- いまえらばれている難しさ。この端末のブラウザの中に記録する
 const KEY = 'katappo-level';
+// 0 やさしい／1 ふつう／2 むずかしい（はじめは「ふつう」）
 let now = 1;
 try {
   const i = LEVELS.findIndex((l) => l.id === localStorage.getItem(KEY));
   if (i >= 0) now = i;
 } catch {}
+// level … いまの難しさの設定／levelIndex … その番号
 export const level = () => LEVELS[now],
   levelIndex = () => now;
+// 難しさを変えて、記録する
 export function setLevel(i) {
   now = i;
   try {

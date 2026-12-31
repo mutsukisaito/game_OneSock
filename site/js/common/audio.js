@@ -1,4 +1,6 @@
 // オルゴール風のBGMと効果音。すべてその場で合成する（オリジナル曲）
+// ac 音を出す機械／master 全体の音量／mus 音楽の音量／muted 音を消しているか
+// mode いまの曲／step 曲の何拍目か／next 次の音を鳴らす時刻
 let ac,
   master,
   mus,
@@ -6,7 +8,9 @@ let ac,
   mode = 'walk',
   step = 0,
   next = 0;
+// 音の番号を、音の高さ（Hz）に直す。番号は 60 が「ド」、1ふえると半音あがる
 const f = (n) => 440 * 2 ** ((n - 69) / 12);
+// 音を使えるようにする。画面がさわられたあとに呼ばないと鳴らない決まり
 export function start() {
   if (ac) {
     ac.resume?.();
@@ -23,6 +27,7 @@ export function start() {
   mus = ac.createGain();
   mus.gain.value = 0.5;
   mus.connect(master);
+  // 音を少しおくらせて重ね、オルゴールのようにひびかせる
   const d = ac.createDelay(),
     g = ac.createGain();
   d.delayTime.value = 0.33;
@@ -35,6 +40,7 @@ export function start() {
   setInterval(tick, 60);
   document.addEventListener('visibilitychange', () => (document.hidden ? ac.suspend() : ac.resume()));
 }
+// 音を1つ鳴らす。n 音の番号／t 鳴らす時刻／len 長さ／v 大きさ／type 音色
 function note(n, t, len, v, type = 'sine', out = mus) {
   const o = ac.createOscillator(),
     g = ac.createGain();
@@ -48,6 +54,8 @@ function note(n, t, len, v, type = 'sine', out = mus) {
   o.start(t);
   o.stop(t + len + 0.02);
 }
+// 曲。sp 1拍の長さ（秒）／mel メロディー（0 は休み）／bass 低い音
+// walk ステージ1／park 2／roof 3／manor 4／home 5／battle バトル
 const SONG = {
   walk: {
     sp: 0.27,
@@ -103,6 +111,7 @@ const SONG = {
     bass: [45, 45, 43, 43, 41, 41, 40, 40],
   },
 };
+// 0.06秒ごとに呼ばれ、少し先の音まで予約しておく（音がとぎれないように）
 function tick() {
   if (!ac || ac.state !== 'running') return;
   if (next < ac.currentTime - 0.5) next = ac.currentTime;
@@ -128,17 +137,20 @@ function tick() {
     step++;
   }
 }
+// 曲を変える。'quiet' で音楽を止める
 export const music = (m) => {
   if (m !== mode) {
     mode = m;
     step = 0;
   }
 };
+// 音を消す・出すを切りかえる
 export const toggle = () => {
   muted = !muted;
   if (master) master.gain.value = muted ? 0 : 0.5;
   return muted;
 };
+// 効果音。1つの音は [音の番号, おくらせる秒数, 長さ, 大きさ]
 const FX = {
   talk: [[84, 0, 0.04, 0.05]],
   tap: [[79, 0, 0.08, 0.15]],
@@ -245,6 +257,7 @@ const FX = {
     [88, 0.6, 1.6, 0.15],
   ],
 };
+// 効果音を鳴らす。例：sfx('ok')
 export function sfx(k) {
   if (ac?.state === 'running')
     for (const [n, t, l, v] of FX[k]) note(n, ac.currentTime + t, l, v, 'triangle', master);

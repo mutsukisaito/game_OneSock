@@ -11,6 +11,7 @@ import { toGround } from './screen.js';
 import { chara, game } from './state.js';
 
 // ---- 長押し
+// who のところに text を出し、step が「終わった」と言うまで待つ
 export const waitForHold = (who, text, step) =>
   new Promise((done) => {
     game.wish = { who, step, press: false, hit: 0, done };
@@ -18,6 +19,7 @@ export const waitForHold = (who, text, step) =>
     $('#hint').textContent = text;
   });
 
+// step(たった秒数, 押しているか, 状態) を、毎回の描き直しで呼ぶ
 export const updateHold = (dt) => {
   const w = game.wish;
   if (w.step(dt, w.press, w)) {
@@ -33,6 +35,7 @@ const WALL = { who: () => chara.hero, sound: 'knock', word: 'トン', ask: 'か�
 
 export const PAFF = { who: () => chara.fuwa, sound: 'paff', word: 'ポフ', ask: 'へんじを しよう' };
 
+// たたいた数を数えて返す
 export const waitForTaps = (x, how = WALL) =>
   new Promise((done) => {
     game.tapping = { x, how, n: 0, at: game.clock, done };

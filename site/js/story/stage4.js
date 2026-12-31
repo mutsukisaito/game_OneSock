@@ -1,6 +1,7 @@
 // ステージ4「はくしゃくの おやしき」の物語
 // scenes4 … 場面ごとの、せりふと動き。await は「終わるまで待つ」という意味
 // stage4 … どこまで歩いたら、どの場面が始まるか
+// （say や walk など、よく使うものの説明は stage1.js のはじめにある）
 import { music, sfx } from '../common/audio.js';
 import { addActor } from '../game/actor.js';
 import { setMode } from '../game/control.js';
@@ -109,6 +110,7 @@ export const scenes4 = {
     await say('shima', '……いまの、なに？');
     await say('moko', 'かべの むこうに、だれか いる！');
     await knock(3, 39.6);
+    // 同じ数（3回）たたけるまで、くり返す
     for (let miss = 0; ; miss++) {
       const n = await waitForTaps(38.4);
       if (n === 3) break;
@@ -155,6 +157,7 @@ export const scenes4 = {
     sfx('stomp');
     const w = game.world.slide;
     let v = 0;
+    // かべが、だんだん速く、おくへすべっていく
     game.cartStep = (dt) => {
       v += dt * 3;
       w.position.z -= v * dt;

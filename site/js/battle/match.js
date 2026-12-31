@@ -1,11 +1,14 @@
-// 第3章のバトル：カゴで待っている片方と、色も模様も同じものをさがして届ける
+// ステージ3のバトル：カゴで待っている片方と、色も模様も同じものをさがして届ける
+// （s, o, L, u, dt など短い名前の意味は、battle.js のはじめを参照）
 import { item, basket, paw, portrait, KINDS, lookDiff } from '../art/sprites.js';
 import { copy, pause, clamp, setActive, active } from './battle.js';
 import { sfx } from '../common/audio.js';
 import { $, $$, calm } from '../common/page.js';
+// ALL … 品物の種類ぜんぶ／SWAP … ボスの「いれかえ」が始まる時刻と、予告の長さ（秒）
 const ALL = Object.keys(KINDS),
   SWAP = { first: 7, warn: 1.4 };
 const CLEAR = 100; // 屋根に並ぶものどうしは、必ずこのドット数以上ちがう（全体は約800ドット）
+// 2つが、種類も柄も同じか
 const same = (a, b) => a.k === b.k && a.i === b.i;
 
 // reach: 敵が1つ取るまでの秒数／baskets: カゴの数／count: 屋根にならぶ数／like: まぎらわしいものの割合
@@ -30,6 +33,7 @@ export function matchBattle({
   boss = false,
   practice = 0,
 }) {
+  // ---- 画面の準備
   const el = $('#battle'),
     lane = $('.lane'),
     arm = $('#arm'),
@@ -40,6 +44,7 @@ export function matchBattle({
   el.hidden = false;
   el.className = 'ready dig match' + (baskets > 2 ? ' three' : '') + (practice ? ' practice' : '');
   document.body.classList.add('fighting');
+  // シマや敵の表情を変える。calmDown は、少したってから ふつうの顔にもどす
   const mood = (id, m) => $(id === 'shima' ? '#you' : '#riv').replaceChildren(portrait(id, m));
   let moodT = 0;
   const calmDown = () => {
@@ -64,6 +69,9 @@ export function matchBattle({
   }
   db.hidden = !power;
   if (power) $('#dashpic').replaceChildren(portrait(power.id));
+  // 勝負の状態（battle.js と同じもののほかに）
+  // spots 品物を置く場所の一覧／want カゴごとの、待っている片方／dashes なかまの力の残り回数
+  // dash なかまの力が続く残り時間／swaps いれかえた回数／glow モコが次に教えるまでの時間
   const s = {
     mode: 'match',
     spots: [],
@@ -93,6 +101,7 @@ export function matchBattle({
     glow: moko,
   };
   setActive(s);
+  // cols・rows 品物のならび（よこ・たて）／z 品物の大きさ／take 敵が1つ取る秒数／hint キーボードで選ばれるもの
   let L = { w: 300, h: 200, x: 0, y: 0 },
     u = 4,
     cols = 3,
@@ -100,6 +109,7 @@ export function matchBattle({
     z = 80,
     take = reach,
     hint = null;
+  // 画面のまんなかに大きな文字を出す
   const say = (t, c, stay) => {
     const n = $('#shout');
     n.textContent = t;
@@ -107,10 +117,12 @@ export function matchBattle({
     void n.offsetWidth;
     n.classList.add(stay ? 'stay' : 'pop');
   };
+  // i 番目の場所の、まんなかの位置
   const cell = (i) => ({
     x: (((i % cols) + 0.5) * L.w) / cols,
     y: ((Math.floor(i / cols) + 0.5) * L.h) / rows,
   });
+  // 遊ぶ場所の大きさを測る。はじめの1回だけ、画面の形に合わせてならびを決める
   const measure = () => {
     const r = lane.getBoundingClientRect();
     L = { w: r.width, h: r.height, x: r.left, y: r.top };
@@ -124,10 +136,12 @@ export function matchBattle({
   addEventListener('resize', measure);
 
   // ---- 屋根にならぶもの o と、カゴで待つ片方 want
+  // list … いまある品物ぜんぶ／rnd(n) … 0〜n-1 のどれか／pick … 1つえらぶ／wantOf … どのカゴが待っているか（なければ -1）
   const list = () => s.spots.map((p) => p.o).filter(Boolean),
     rnd = (n) => (Math.random() * n) | 0,
     pick = (a) => a[rnd(a.length)] || null,
     wantOf = (o) => s.want.findIndex((w) => w && same(w, o));
+  // 次に出す品物の、種類と柄を決める
   const design = () => {
     // まぎらわしいもの：待っているものと、同じ種類で色ちがい・模様ちがい、または同じ柄で種類ちがい
     for (let n = 0; n < 60; n++) {
@@ -139,6 +153,7 @@ export function matchBattle({
     }
     return null;
   };
+  // 空いている場所に、新しい品物を出す
   const spawn = () => {
     const p = pick(s.spots.filter((p) => !p.o));
     const d = p && design();
@@ -169,6 +184,7 @@ export function matchBattle({
         { duration: 240, easing: 'ease-out' },
       );
   };
+  // 品物の絵を、いまの位置に動かす
   const place = (o) => {
     if (o !== s.held) {
       const c = cell(o.spot.i);
@@ -181,12 +197,14 @@ export function matchBattle({
     o.c.style.transform = `translate(${o.x - z / 2}px,${o.y - z / 2}px) rotate(${o === s.held ? 0 : o.r}rad)`;
     o.c.classList.toggle('glow', o.glow > 0);
   };
+  // 品物を消す
   const drop = (o) => {
     o.c.remove();
     if (o.spot.o === o) o.spot.o = null;
     if (s.target === o) s.target = null;
     if (s.held === o) s.held = null;
   };
+  // b 番目のカゴに、待っている片方の絵を出す
   const show = (b) => {
     const w = s.want[b],
       c = copy(item(w.k, w.i), 'sample');
@@ -212,6 +230,7 @@ export function matchBattle({
       show(b);
     }
   };
+  // 品物が減ったら足す。相手のいなくなったカゴには、別の片方を待たせる
   const fill = () => {
     while (list().length < Math.min(count, s.spots.length)) {
       const n = list().length;
@@ -220,6 +239,7 @@ export function matchBattle({
     }
     for (let b = 0; b < baskets; b++) if (!s.want[b] || !list().some((o) => same(o, s.want[b]))) ask(b);
   };
+  // 品物が、カゴや敵（to）へ飛んでいく
   const fly = (o, to, small) => {
     const a = o.c.getBoundingClientRect(),
       b = to.getBoundingClientRect(),
@@ -243,6 +263,7 @@ export function matchBattle({
       to.classList.add('hit');
     };
   };
+  // ハートが、ふわっと飛ぶ
   const hearts = (b) => {
     if (calm) return;
     const r = mine[b].querySelector('.pic').getBoundingClientRect();
@@ -262,6 +283,7 @@ export function matchBattle({
     }
   };
 
+  // 点数・残り時間・ボタンの表示を、いまの状態に合わせる
   const hud = () => {
     $('#me').textContent = s.me;
     $('#them').textContent = s.them;
@@ -285,6 +307,7 @@ export function matchBattle({
       );
     }
   };
+  // 待っていた相手に、正しくとどいた
   const score = (o, b) => {
     mine.forEach((b) => b.classList.remove('here'));
     if (s.target === o) s.p *= keep;
@@ -308,6 +331,7 @@ export function matchBattle({
     s.me++;
     s.combo++;
     s.best = Math.max(s.best, s.combo);
+    // 5れんぞくごとに、おまけで1点
     if (s.combo % 5 === 0) {
       s.me++;
       sfx('combo');
@@ -315,6 +339,7 @@ export function matchBattle({
     } else sfx('ok');
     hud();
   };
+  // 品物 o を、b 番目のカゴにわたす。相手がちがえば「まちがい」
   const deliver = (o, b) => {
     if (!s.on || s.lock > 0) return false;
     if (s.want[b] && same(o, s.want[b])) {
@@ -349,6 +374,7 @@ export function matchBattle({
   };
 
   // ---- なかまの力
+  // ピチャの壁：しばらく、敵が取れなくなる
   s.useWall = () => {
     if (!s.on || practice || !s.walls || s.wall > 0) return;
     s.walls--;
@@ -359,6 +385,7 @@ export function matchBattle({
     el.classList.add('walled');
     hud();
   };
+  // えらんだなかまの力（カケル：さわるだけでとどく／フワ：敵がねむくなる）
   s.useDash = () => {
     if (!s.on || practice || !s.dashes || s.dash > 0) return;
     s.dashes--;
@@ -371,6 +398,7 @@ export function matchBattle({
   };
 
   // ---- 指の動き：さわったものが、そのまま指につく
+  // x, y は、遊ぶ場所の中での位置
   const grab = (x, y) => {
     const o = list()
       .map((o) => [Math.hypot(o.hx - x, o.hy - y), o])
@@ -391,13 +419,16 @@ export function matchBattle({
     o.oy = o.y - y;
     sfx('tap');
   };
+  // cx, cy は画面全体での位置。L.x, L.y を引くと、遊ぶ場所の中の位置になる
   s.grab = (cx, cy) => {
     if (!s.on) return false;
     grab(cx - L.x, cy - L.y);
     return true;
   };
+  // その場所は、何番目のカゴか（カゴの上でなければ -1）
   const side = (x, y) =>
     y < L.h * 0.97 ? -1 : order[clamp(Math.floor((x / L.w) * baskets), 0, baskets - 1)];
+  // つかんでいれば運ぶ
   s.move = (cx, cy) => {
     const o = s.held;
     if (!s.on) return;
@@ -414,6 +445,7 @@ export function matchBattle({
     const k = side(o.x, o.y);
     mine.forEach((b, i) => b.classList.toggle('aim', i === k));
   };
+  // 指をはなす。vx, vy は指の速さ
   s.release = (vx = 0, vy = 0) => {
     const o = s.held;
     if (!o) return;
@@ -459,6 +491,7 @@ export function matchBattle({
     say('いれかえ！', 'bad');
   };
 
+  // ---- 1秒に何十回も呼ばれ、品物・敵の手・時間を少しずつ進める
   s.update = (dt) => {
     if (s.wall > 0 && (s.wall -= dt) <= 0) el.classList.remove('walled');
     if (s.dash > 0 && (s.dash -= dt) <= 0) {
@@ -473,11 +506,13 @@ export function matchBattle({
       place(o);
       o.c.classList.toggle('next', !!s.keyed && o === hint);
     }
+    // 敵が、次にねらうものを決める
     if (s.on && !practice && !s.target) {
       const c = list().filter((o) => o !== s.held && o.age > 0.4),
         w = c.filter((o) => wantOf(o) >= 0);
       s.target = pick(w.length && Math.random() < hit ? w : c);
     }
+    // want … 手をどこまで伸ばしたいか（0〜1）。s.arm が、それになめらかに近づく
     const t = s.target,
       top = u * -6,
       dx = t ? t.hx - L.w / 2 : 0,
@@ -497,12 +532,15 @@ export function matchBattle({
     arm.style.height = 14 + s.arm * Math.max(20, Math.hypot(dx, dy) - 14 - u * 8) + 'px';
     arm.style.transform = `rotate(${-s.ang}rad)`;
     arm.classList.toggle('near', s.arm > 0.62);
+    // ここから下は、勝負の最中だけ
     if (!s.on) return;
     s.lock -= dt;
     fill();
     if (practice) return;
+    // 残り時間を減らす
     s.el += dt;
     s.t = Math.max(0, time - s.el);
+    // モコの力：とどけられる品物とカゴを、ときどき光らせて教える
     if (moko && (s.glow -= dt) <= 0) {
       const o = pick(list().filter((o) => o !== s.held && wantOf(o) >= 0));
       if (o) {
@@ -514,6 +552,7 @@ export function matchBattle({
         setTimeout(() => m.classList.remove('here'), 1400);
       }
     }
+    // ボスの「いれかえ」。フワのおひるねか、壁で防げる
     if (boss) {
       const at = SWAP.first + s.swaps * every,
         w = !nap && s.el >= at - SWAP.warn && s.el < at;
@@ -533,6 +572,7 @@ export function matchBattle({
         } else doSwap();
       }
     }
+    // 敵の手がとどいたら（s.p が 1 になったら）、取られる
     if (t && t.spot.o === t && !blocked && !s.warn && (s.p += (dt / take) * (nap ? 0.1 : 1)) >= 1) {
       fly(t, $('#riv'), true);
       s.p = 0;
@@ -542,6 +582,7 @@ export function matchBattle({
       mood(rival, 'happy');
       calmDown();
     }
+    // 最初の品物をならべる。始まるまでは見せない
     hud();
     if (s.t <= 0) {
       s.on = false;
@@ -555,7 +596,9 @@ export function matchBattle({
     o.c.style.visibility = 'hidden';
   });
   for (let b = 0; b < baskets; b++) ask(b);
+  // ---- 始まりの合図から、終わりまで
   return new Promise(async (done) => {
+    // 勝負が終わったとき。結果を見せて、画面をかたづける
     s.finish = async () => {
       clearTimeout(moodT);
       const win = s.me > s.them;
@@ -566,6 +609,7 @@ export function matchBattle({
       mine.forEach((b) => b.classList.remove('aim', 'here'));
       el.classList.remove('warn', 'dashing', 'napping', 'walled');
       wb.disabled = db.disabled = true;
+      // 練習が終わったとき
       if (practice) {
         await pause(900);
         say('れんしゅう おわり！', 'good');
@@ -591,6 +635,7 @@ export function matchBattle({
       if (active() === s) setActive(null);
       done({ win, me: s.me, them: s.them, best: s.best, miss: s.miss });
     };
+    // 始まりの合図
     if (practice) {
       say('まっている こと おなじ\nかたっぽを とどけよう！', 'num mini');
       await pause(2000);

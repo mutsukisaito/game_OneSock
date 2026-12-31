@@ -1,6 +1,17 @@
 // ステージ1「コインランドリーの うらろじ」の物語
 // scenes1 … 場面ごとの、せりふと動き。await は「終わるまで待つ」という意味
 // stage1 … どこまで歩いたら、どの場面が始まるか
+//
+// 物語でよく使うもの（ステージ2〜5も同じ）
+//   setMode('scene')          … 物語の場面にする（歩けなくなる）。'play' でもどす
+//   say('shima', 'ことば', 'happy') … しゃべる。最後の 'happy' は表情
+//   walk(chara.hero, x, z)    … その場所まで歩く。await を付けると、着くまで待つ
+//   wait(0.5)                 … 0.5秒待つ
+//   chara.○○.dir = -1        … 左を向く（1 で右）／.hop(7) はねる／.mood 表情
+//   game.cameraGoal = { x, z, k, y } … カメラを向ける（k は遠さ、y は高さのずれ）。null で主人公にもどる
+//   game.gate … ここまで歩ける／game.step … 物語が次の段階へ進む
+//   game.tall ? A : B         … たて長の画面（スマホ）なら A、よこ長なら B
+//
 import { sfx } from '../common/audio.js';
 import { touch } from '../common/page.js';
 import { addActor } from '../game/actor.js';

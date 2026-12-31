@@ -13,6 +13,7 @@ import { chara, game } from './state.js';
 import { STAGES, scenes } from '../story/index.js';
 
 // ステージを、最初の状態にもどす
+// 登場人物と仲間を、作り直す
 function reset(i = game.stageIndex) {
   while (actors.length) actors[0].remove();
   walks.length = 0;
@@ -43,7 +44,6 @@ function reset(i = game.stageIndex) {
 const isOpen = (i) => !i || STAGES.some((c, n) => n >= i - 1 && cleared(n));
 
 // 「ステージ 1 2 3 4 5」のボタンをならべる
-// 前の章をクリアすると、次の章があく
 const drawStageButtons = () =>
   $('#chapters').replaceChildren(
     Object.assign(document.createElement('span'), { textContent: 'ステージ', ariaHidden: 'true' }),

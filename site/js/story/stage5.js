@@ -1,6 +1,7 @@
 // ステージ5「しょうねんの いえ」の物語
 // scenes5 … 場面ごとの、せりふと動き。await は「終わるまで待つ」という意味
 // stage5 … どこまで歩いたら、どの場面が始まるか
+// （say や walk など、よく使うものの説明は stage1.js のはじめにある）
 import { pairBattle } from '../battle/pair.js';
 import { music, sfx } from '../common/audio.js';
 import { levelIndex } from '../common/levels.js';
@@ -43,9 +44,11 @@ export const scenes5 = {
     await say('moko', 'でも、ちゃんと ひかれるかな……。', 'sad');
     music('quiet');
     chara.moko.back = true;
+    // gl … モコの光／far … 川むこうの、返事の光
     const gl = game.world.halo('#e6c2ff', 1, chara.moko.x, 1.4, chara.moko.z + 0.3, 0),
       far = game.world.far;
     for (let i = 0; i < 2; i++) {
+      // c … 光のたまりぐあい（0〜1）。押している間ふえ、はなすとへる
       let c = 0,
         beat = 0;
       await waitForHold(
@@ -63,6 +66,7 @@ export const scenes5 = {
         },
       );
       burst(chara.moko.x, 1.6, chara.moko.z, 16, ['#e6c2ff', '#ffffff']);
+      // 光が、ゆっくり消える
       let f = 1;
       await waitForHold(chara.moko, '……', (dt) => {
         f -= dt / 1.1;
@@ -76,6 +80,7 @@ export const scenes5 = {
       }
     }
     await wait(1.3);
+    // 川むこうの光が、点いたり消えたりする
     let f = 0;
     sfx('glow');
     await waitForHold(chara.moko, '……！', (dt) => {

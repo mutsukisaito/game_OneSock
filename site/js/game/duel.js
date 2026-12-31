@@ -29,6 +29,7 @@ const beltSettings = () => {
 // run(練習か, 手加減の倍率) が、バトルを1回行う
 const duelUntilWin = async (rival, lose, run) => {
   let losses = 0;
+  // はじめの1回だけ、練習をする
   for (let n = 0; ; n++) {
     chara.hero.face(rival);
     rival.face(chara.hero);
@@ -54,6 +55,7 @@ const duelUntilWin = async (rival, lose, run) => {
       chara.hero.mood = 'idle';
       return;
     }
+    // 負けたとき。難しさを下げるか、きく
     losses++;
     await say(rival.id, lose, 'happy');
     if (levelIndex() > 0) {
@@ -69,6 +71,8 @@ const duelUntilWin = async (rival, lose, run) => {
 };
 
 // ステージ1：流れてくるものを、2つのカゴに仕分ける
+// rival 敵／name 敵の名前／kinds 品物の種類／time 秒数／foe 難しさの表で見る名前（chuta か oyabun）
+// lose 負けたときのせりふ／o そのほかの設定
 export const sortDuel = (rival, name, kinds, time, foe, lose, o = {}) =>
   duelUntilWin(rival, lose, (first, ease) => {
     const base = { rival: rival.id, rivalName: name, kinds, wall: wallPower(), ...beltSettings() };

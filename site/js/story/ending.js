@@ -2,10 +2,14 @@
 import { sprite, item } from '../art/sprites.js';
 import { sfx } from '../common/audio.js';
 import { $ } from '../common/page.js';
+// 絵の大きさ（横240 × たて160 ドット）
 const W = 240,
   H = 160;
+// 毎回同じ順番で出る「でたらめな数」。絵が、いつも同じになる
 let seed = 3;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// 絵を描く道具。g は「この紙に描く」という意味
+// sky … 上の色 a から下の色 b への空と、floor 色の地面
 const sky = (g, a, b, floor, y = 118) => {
   const cs = [a, b];
   for (let j = 0; j < y; j++)
@@ -18,6 +22,7 @@ const sky = (g, a, b, floor, y = 118) => {
   g.fillStyle = 'rgba(255,255,255,.12)';
   g.fillRect(0, y, W, 2);
 };
+// キャラクター id を、足もとが (x, y) になるように置く（flip で左右を反対に、s は大きさ）
 const put = (g, id, x, y, m = 'happy', flip, s = 1) => {
   const c = sprite(id, m),
     n = Math.round(80 * s * (c.width > 80 ? 1.15 : 1));
@@ -31,6 +36,7 @@ const put = (g, id, x, y, m = 'happy', flip, s = 1) => {
   g.drawImage(c, -n / 2, -n * 0.95, n, n);
   g.restore();
 };
+// 品物を置く（k 種類、i 柄の番号、n 大きさ）
 const thing = (g, k, i, x, y, n = 30, flip) => {
   g.save();
   g.translate(x, y);
@@ -38,6 +44,7 @@ const thing = (g, k, i, x, y, n = 30, flip) => {
   g.drawImage(item(k, i), -n / 2, -n / 2, n, n);
   g.restore();
 };
+// 文字 t の書かれた、かんばん
 const sign = (g, t, x, y, w) => {
   g.fillStyle = '#6a4c40';
   g.fillRect(x - w / 2 - 2, y - 11, w + 4, 22);
@@ -51,6 +58,7 @@ const sign = (g, t, x, y, w) => {
 };
 // 少年は、手と足だけを見せる
 const SK = ['#f3c7a0', '#d99f7c', '#5a3340'];
+// 上からのびる手
 const hand = (g, x, y) => {
   const r = (a, b, w, h, c) => {
     g.fillStyle = c;
@@ -76,6 +84,7 @@ const hand = (g, x, y) => {
   r(-19, -19, 6, 17, SK[0]);
   r(11, -24, 4, 18, SK[1]);
 };
+// 足を1本
 const leg = (g, x, top, y, flip) => {
   g.fillStyle = SK[2];
   g.fillRect(x - 13, top, 26, y - top);
@@ -84,6 +93,7 @@ const leg = (g, x, top, y, flip) => {
   g.fillStyle = SK[1];
   g.fillRect(x + (flip ? -11 : 6), top, 5, y - top);
 };
+// ズボン
 const pants = (g, x, h) => {
   g.fillStyle = '#34405c';
   g.fillRect(x - 22, 0, 44, h);
@@ -92,6 +102,7 @@ const pants = (g, x, h) => {
   g.fillStyle = '#7890b4';
   g.fillRect(x - 20, h - 8, 40, 5);
 };
+// ふたりのシマをはいた、少年の足
 const feet = (g, m) => {
   for (const [x, id] of [
     [84, 'shima'],
@@ -103,7 +114,8 @@ const feet = (g, m) => {
   }
 };
 
-export const SLIDES = [
+// 1枚ずつの [ことば, 絵の描き方]。この順に見せる
+const SLIDES = [
   [
     'あさ。ちいさな てが、ひきだしを あけた。',
     (g) => {
@@ -316,6 +328,7 @@ export const SLIDES = [
     },
   ],
 ];
+// エンディングを始める。1枚ごとに、タップか 6.5秒たつのを待つ
 export async function playEnding() {
   const box = $('#ending'),
     c = $('#ending canvas'),
@@ -332,6 +345,7 @@ export async function playEnding() {
     void box.offsetWidth;
     box.classList.add('in');
     await new Promise((r) => {
+      // 出てすぐ（0.7秒以内）のタップは、数えない（読みとばしを防ぐ）
       const at = performance.now(),
         id = setTimeout(go, 6500);
       function go(e) {

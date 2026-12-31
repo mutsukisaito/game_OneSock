@@ -1,3 +1,8 @@
+/*
+  歩いているときの画面：仲間の顔、おもいでボタン、音のボタン、目印
+
+  左上の、仲間とボタンのならび
+*/
 #hud {
   position: fixed;
   left: calc(14px + env(safe-area-inset-left, 0px));
@@ -7,6 +12,7 @@
   display: flex;
   gap: 8px;
 }
+/* 仲間1人分の、丸いボタン。.on は仲間がいるとき */
 .btn4 {
   width: 54px;
   height: 54px;
@@ -22,12 +28,14 @@
 .btn4.on {
   background: radial-gradient(circle, #fffaf0 0 58%, #ddcdb8 60%);
 }
+/* 仲間がいない場所の、4つの穴 */
 .btn4:not(.on)::after {
   content: "";
   width: 18px;
   height: 18px;
   background: radial-gradient(circle, #20233a 0 3px, transparent 3.6px) 0 0/9px 9px;
 }
+/* 別れた仲間にもらった「おもいでボタン」 */
 #mem {
   display: flex;
   gap: 8px;
@@ -45,6 +53,7 @@
     radial-gradient(circle, #ffcf1a 0 56%, #f2a100 58%);
   box-shadow: 0 3px 0 #20233a;
 }
+/* 進む方向を示す、右はしの矢印 */
 #way {
   position: fixed;
   right: calc(12px + env(safe-area-inset-right, 0px));
@@ -68,6 +77,7 @@
 #way path + path {
   animation-delay: 0.3s;
 }
+/* 矢印が、ゆっくり光ったり消えたりする */
 @keyframes way {
   0%,
   100% {
@@ -77,6 +87,7 @@
     opacity: 0.95;
   }
 }
+/* 右上の、音のボタン。aria-pressed="true" は音を消しているとき */
 #mute {
   position: fixed;
   right: calc(14px + env(safe-area-inset-right, 0px));
@@ -103,6 +114,7 @@
 #mute[aria-pressed="true"] {
   color: #aab0c4;
 }
+/* 「はなす」「しらべる」や、お願いの文 */
 #hint {
   position: fixed;
   left: 0;
@@ -121,6 +133,7 @@
 #hint.on {
   opacity: 1;
 }
+/* 指でなぞったときに出る、丸い目印 */
 #stick {
   position: fixed;
   width: 110px;
@@ -140,6 +153,7 @@
   border-radius: 50%;
   background: #fffaf0cc;
 }
+/* 場面によって、いらない部品をかくす（title スタート、scene 物語、fighting バトル） */
 body.title :is(#hud, #way, #hint),
 body.scene :is(#way, #hint),
 body.fighting :is(#hud, #way, #mute, #hint) {
@@ -158,6 +172,7 @@ body.bring #view {
   right: auto;
   left: 16px;
 }
+/* おもいでボタンの色。ピチャの黄色から、色あいだけを回して作る */
 .memo.kakeru {
   filter: hue-rotate(-20deg) saturate(1.3);
 }

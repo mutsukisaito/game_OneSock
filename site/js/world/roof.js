@@ -1,7 +1,9 @@
-// 第3章「ゆうやけの しょうてんがい」：商店街の屋根の上の3D背景
+// ステージ3「ゆうやけの しょうてんがい」：商店街の屋根の上の3D背景
 import * as T from 'three';
 import { item } from '../art/sprites.js';
 
+// 使っている道具（box 箱、cyl 円柱、panel 絵の板、halo 光、lamp 明かり など）の説明は tools.js にある
+// 数字はたいてい、大きさのあとに 場所 (x 左右, y 高さ, z 奥行き)
 export function buildRoof(k) {
   const {
     scene,

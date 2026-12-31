@@ -1,9 +1,19 @@
 // 取り合いバトル。敵の手がとどく前に、同じ種類の自分のカゴへ入れる
 //  ・center：まんなかに1つずつ出る（タップ／スワイプ／← →）
 //  ・flow  ：横に流れてくるものを、つかんで運ぶ（← → は光っている先頭の1つを入れる）
+//
+// このファイルを読むときの、短い名前の意味（dig.js・match.js・pair.js も同じ）
+//   s   … この勝負の「いまの状態」をまとめた入れ物（点数・残り時間など）
+//   o   … アイテム1つ。o.x, o.y 位置／o.k 種類／o.i 柄の番号／o.c 画面に出ている絵
+//   L   … 遊ぶ場所の大きさと位置（w 幅、h 高さ、x 左、y 上）
+//   u   … 画面の大きさに合わせた「1目もり」の長さ
+//   dt  … 前に動かしてからの秒数。「速さ × dt」だけ動かすと、どの機械でも同じ速さになる
+//   el  … バトル画面全体／mine 自分のカゴ／arm 敵のうで／wb 壁のボタン／db ダッシュのボタン
+//
 import { item, basket, paw, portrait, KINDS } from '../art/sprites.js';
 import { sfx } from '../common/audio.js';
 import { $, $$, calm } from '../common/page.js';
+// 絵をもう1枚写す。cls は、css で見た目を決めるための名前
 export const copy = (c, cls) => {
   const d = Object.assign(document.createElement('canvas'), {
     width: c.width,
@@ -13,9 +23,11 @@ export const copy = (c, cls) => {
   d.getContext('2d').drawImage(c, 0, 0);
   return d;
 };
+// pause … ミリ秒だけ待つ（1000 = 1秒）／clamp … 数を a〜b の間におさめる
 export const pause = (ms) => new Promise((r) => setTimeout(r, ms)),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const FAST = { first: 7, every: 12, warn: 1.2, len: 5 }; // ボスの高速モード（秒）
+// いま行っている勝負。勝負をしていないときは null
 let S = null;
 export const active = () => S,
   setActive = (s) => {
@@ -24,6 +36,7 @@ export const active = () => S,
 
 {
   // 水の壁のドット模様
+  // { } だけのかたまりは、読みこんだときに1回だけ動く
   const c = Object.assign(document.createElement('canvas'), { width: 32, height: 18 }),
     g = c.getContext('2d');
   for (let x = 0; x < 32; x++) {
@@ -39,6 +52,7 @@ export const active = () => S,
 
 // cross／gap／belt：流れる速さ（common/levels.js を参照）
 // rate: 手がとどくまでの秒数／wall: ピチャの壁 {n:回数, sec:秒, id:絵}／guard: ミトが守る回数／boss: 高速モードあり
+// バトルを始める。終わると { win 勝ったか, me 自分の点, them 敵の点, … } を返す
 export function battle({
   rival,
   rivalName,
@@ -57,6 +71,7 @@ export function battle({
   tunnel = 0,
   turns = [],
 }) {
+  // ---- 画面の準備
   const el = $('#battle'),
     mine = $$('.bk').slice(0, 2),
     theirs = $$('.eb'),
@@ -70,6 +85,7 @@ export function battle({
   el.hidden = false;
   el.className = (tunnel ? 'tunnel ' : '') + 'ready ' + mode + (practice ? ' practice' : '');
   document.body.classList.add('fighting');
+  // シマや敵の表情を変える。calmDown は、少したってから ふつうの顔にもどす
   const mood = (id, m) => $(id === 'shima' ? '#you' : '#riv').replaceChildren(portrait(id, m));
   let moodT = 0;
   const calmDown = () => {
@@ -82,6 +98,7 @@ export function battle({
   mood('shima', 'back');
   mood(rival, 'idle');
   $('#rivName').textContent = rivalName;
+  // カゴに、見本の絵と名前を付ける
   mine.forEach((b, i) => {
     b.classList.remove('here', 'aim');
     b.querySelector('.pic').replaceChildren(
@@ -94,6 +111,7 @@ export function battle({
   theirs.forEach((b, i) =>
     b.replaceChildren(copy(item(kinds[i], i ? 1 : 0), 'sample'), copy(basket(), 'wicker')),
   );
+  // 敵のうでの色
   const fur = rival === 'chuta' ? '#5f86e8' : '#a63df0';
   arm.style.setProperty('--fur', fur);
   $('#paw').replaceChildren(paw(fur));
@@ -105,6 +123,10 @@ export function battle({
     f.className = wall.id ? '' : 'btn';
     if (wall.id) f.append(portrait(wall.id));
   }
+  // 勝負の状態。me 自分の点／them 敵の点／combo れんぞくの数／miss まちがえた数
+  // t 残り時間／el たった時間／lock まちがえたあと動けない時間／gap 次のアイテムまでの時間
+  // p 敵の手がどれだけ近づいたか（0〜1、1で取られる）／guard ミトの守りの残り／walls 壁の残り回数
+  // wall 壁が続く残り時間／held いまつかんでいるもの／target 敵がねらっているもの
   const s = (S = {
     mode,
     items: [],
@@ -141,6 +163,7 @@ export function battle({
     reach = rate,
     L = { w: 300, h: 200, x: 0, y: 0 },
     u = 4;
+  // 画面のまんなかに大きな文字を出す（c は見た目の名前、stay を付けると出したまま）
   const say = (t, c, stay) => {
     const n = $('#shout');
     n.textContent = t;
@@ -148,14 +171,17 @@ export function battle({
     void n.offsetWidth;
     n.classList.add(stay ? 'stay' : 'pop');
   };
+  // 遊ぶ場所の大きさを測る。画面の向きが変わったときにも、測り直す
   const measure = () => {
     const r = lane.getBoundingClientRect();
     L = { w: r.width, h: r.height, x: r.left, y: r.top };
     u = slot.getBoundingClientRect().width / 32 || 4;
   };
   addEventListener('resize', measure);
+  // size … アイテムの大きさ／beltY … アイテムがならぶ高さ
   const size = () => u * (flow ? 25 : 32),
     beltY = () => (flow ? L.h * 0.5 : L.h * 0.96 - u * 16);
+  // アイテムの絵を、いまの位置 (o.x, o.y) に動かす
   const place = (o) => {
     const z = size();
     o.c.style.width = z + 'px';
@@ -163,6 +189,7 @@ export function battle({
   };
 
   // ---- アイテム
+  // 新しいアイテムを出す。同じ種類が4つ続かないようにしている
   const spawn = () => {
     let k = (Math.random() * 2) | 0;
     run = k === last ? run + 1 : 0;
@@ -187,12 +214,14 @@ export function battle({
         duration: 220,
       });
   };
+  // アイテムを消す
   const drop = (o) => {
     o.c.remove();
     s.items.splice(s.items.indexOf(o), 1);
     if (s.target === o) s.target = null;
     if (s.held === o) s.held = null;
   };
+  // アイテムが、くるくる回りながらカゴ（to）へ飛んでいく
   const fly = (o, to) => {
     const a = o.c.getBoundingClientRect(),
       b = to.getBoundingClientRect(),
@@ -221,11 +250,13 @@ export function battle({
   const out = (o) =>
     !tunnel || (o.x > L.w * tunnel + size() * 0.1 && o.x < L.w * (1 - tunnel) - size() * 0.1);
   s.out = out;
+  // キーボードで選ばれる、いちばん先頭のアイテム
   s.next = () =>
     s.items
       .filter((o) => o !== s.held && out(o) && o.x > size() * 0.3 && o.x < L.w - size() * 0.3)
       .sort((a, b) => (b.x - a.x) * s.dir)[0] || null;
 
+  // 点数・残り時間・ボタンの表示を、いまの状態に合わせる
   const hud = () => {
     $('#me').textContent = s.me;
     $('#them').textContent = s.them;
@@ -244,6 +275,7 @@ export function battle({
   // ---- 仕分ける。もどり値：カゴに入ったか
   const sortTo = (o, side) => {
     if (!s.on || s.lock > 0 || !o || s.teach) return false;
+    // 種類がちがうカゴに入れたとき
     if (o.k !== side) {
       o.c.classList.remove('shake');
       void o.c.offsetWidth;
@@ -271,6 +303,7 @@ export function battle({
       say('おしい！', 'bad');
       return false;
     }
+    // ここからは、正しいカゴに入れたとき
     if (s.target === o) s.p = flow ? s.p * 0.4 : 0;
     mine.forEach((b) => b.classList.remove('here'));
     fly(o, mine[side].querySelector('.pic'));
@@ -288,6 +321,7 @@ export function battle({
     s.me++;
     s.combo++;
     s.best = Math.max(s.best, s.combo);
+    // 5れんぞくごとに、おまけで1点
     if (s.combo % 5 === 0) {
       s.me++;
       sfx('combo');
@@ -315,6 +349,7 @@ export function battle({
     }
     hud();
   };
+  // 練習のさいごに、壁の使い方を教える
   const teachWall = () => {
     s.on = false;
     setTimeout(() => {
@@ -330,6 +365,7 @@ export function battle({
   };
 
   // ---- つかんで運ぶ
+  // 指でさわった場所に、いちばん近いアイテムをつかむ
   s.grab = (x, y) => {
     if (!flow || !s.on || s.lock > 0) return false;
     const o = s.items
@@ -345,8 +381,10 @@ export function battle({
     sfx('tap');
     return true;
   };
+  // その場所は、どちらのカゴか（0 左、1 右、-1 どちらでもない）
   const side = (x, y) =>
     y < L.h * 0.5 + size() * 0.62 || Math.abs(x - L.w / 2) < L.w * 0.05 ? -1 : x < L.w / 2 ? 0 : 1;
+  // つかんだまま動かす
   s.move = (x, y) => {
     const o = s.held;
     if (!o) return;
@@ -356,6 +394,7 @@ export function battle({
     const k = side(o.x, o.y);
     mine.forEach((b, i) => b.classList.toggle('aim', i === k));
   };
+  // 指をはなす。vx, vy は指の速さ（はじくと、その先のカゴにとどく）
   s.release = (vx = 0, vy = 0) => {
     const o = s.held;
     if (!o) return;
@@ -368,6 +407,7 @@ export function battle({
     o.x = clamp(o.x, m, L.w - m);
   };
 
+  // ---- 1秒に何十回も呼ばれ、流れ・敵の手・時間を少しずつ進める
   s.update = (dt) => {
     if (s.wall > 0 && (s.wall -= dt) <= 0) el.classList.remove('walled');
     // 流れ
@@ -405,6 +445,7 @@ export function battle({
             .filter((o) => o !== s.held && (tunnel ? out(o) : o.x > L.w * 0.14 && o.x < L.w * 0.72))
             .sort(() => Math.random() - 0.5)[0] || null
         : s.items[0] || null;
+    // want … 手をどこまで伸ばしたいか（0〜1）。s.arm が、それになめらかに近づく
     const t = s.target,
       top = u * -6,
       dx = t ? t.x - L.w / 2 : 0,
@@ -421,8 +462,10 @@ export function battle({
     arm.style.height = 14 + s.arm * Math.max(20, Math.hypot(dx, dy) - 14 - u * 8) + 'px';
     arm.style.transform = `rotate(${-s.ang}rad)`;
     arm.classList.toggle('near', s.arm > 0.62);
+    // ここから下は、勝負の最中だけ
     if (!s.on) return;
     s.lock -= dt;
+    // 時間が来たら、次のアイテムを出す
     if (flow) {
       if ((s.gap -= dt * (s.fast ? beltUp : 1)) <= 0) {
         s.gap = gap * (0.9 + Math.random() * 0.2);
@@ -438,8 +481,10 @@ export function battle({
       return;
     }
     if (practice) return;
+    // 残り時間を減らす
     s.el += dt;
     s.t = Math.max(0, time - s.el);
+    // 「むずかしい」だけ：決まった時刻に、ベルトが逆まわりになる
     if (flow && s.turned < turns.length && s.el >= turns[s.turned]) {
       s.turned++;
       s.dir *= -1;
@@ -447,6 +492,7 @@ export function battle({
       sfx('turn');
       say(s.dir > 0 ? 'ぎゃくまわり！ →' : '← ぎゃくまわり！', 'num mini');
     }
+    // おやぶんの「高速モード」：くり返し、予告（w）→ 高速（f）となる
     if (boss) {
       const c = (s.el - FAST.first) % FAST.every,
         w = s.el >= FAST.first && c < FAST.warn,
@@ -460,6 +506,7 @@ export function battle({
       el.classList.toggle('warn', w);
       el.classList.toggle('fast', f);
     }
+    // 敵の手がとどいたら（s.p が 1 になったら）、取られる
     if (s.target && !blocked && (s.p += (dt * (s.fast ? rush : 1)) / reach) >= 1) {
       const o = s.target;
       fly(o, theirs[o.k]);
@@ -483,10 +530,12 @@ export function battle({
       s.finish();
     }
   };
+  // ---- 始まりの合図から、終わりまで
   let belt = 0;
   hud();
   measure();
   return new Promise(async (done) => {
+    // 勝負が終わったとき。結果を見せて、画面をかたづける
     s.finish = async () => {
       clearTimeout(moodT);
       const win = s.me > s.them;
@@ -497,6 +546,7 @@ export function battle({
       mine.forEach((b) => b.classList.remove('aim', 'here'));
       el.classList.remove('warn', 'fast');
       wb.disabled = true;
+      // 練習が終わったとき
       if (practice) {
         await pause(900);
         say('れんしゅう おわり！', 'good');
@@ -520,6 +570,7 @@ export function battle({
       S = null;
       done({ win, me: s.me, them: s.them, best: s.best, miss: s.miss });
     };
+    // 始まりの合図
     if (practice) {
       say(flow ? 'つかんで カゴへ！' : 'まずは れんしゅう！', 'num mini');
       await pause(1300);
@@ -550,6 +601,8 @@ export function battle({
 }
 
 // ---- 操作
+// 4つのバトルで共通。S（いまの勝負）の grab・move・release などを呼ぶ
+// keyed … キーボードで遊んでいるか／d … いま画面をさわっている指の情報
 let keyed = false,
   d = null;
 $$('.bk').forEach((b, i) => {
@@ -580,6 +633,7 @@ $('#dash').addEventListener('pointerdown', (e) => {
 $('#dash').addEventListener('click', (e) => {
   if (!e.detail) S?.useDash?.();
 });
+// 指が画面にふれた
 $('#battle').addEventListener('pointerdown', (e) => {
   if (d || !S) return;
   keyed = S.keyed = false;
@@ -594,6 +648,7 @@ $('#battle').addEventListener('pointerdown', (e) => {
     vy: 0,
   };
 });
+// 指が動いた。流れるバトルでは運び、まんなかのバトルではスワイプになる
 addEventListener('pointermove', (e) => {
   if (!d || !S || e.pointerId !== d.id) return;
   if (S.mode !== 'center') {
@@ -616,6 +671,7 @@ addEventListener('pointermove', (e) => {
     if (!S.go(dx > 0 ? 1 : 0) && S?.cur) S.cur.dx = 0;
   }
 });
+// 指がはなれた
 for (const n of ['pointerup', 'pointercancel'])
   addEventListener(n, (e) => {
     if (!d || e.pointerId !== d.id) return;
@@ -633,6 +689,7 @@ for (const n of ['pointerup', 'pointercancel'])
     if (S.cur) S.cur.dx = 0;
     if (n === 'pointerup' && Math.abs(dx) > 26) S.go(dx > 0 ? 1 : 0);
   });
+// キーボード：← → ↓ でカゴを選ぶ、スペースで壁、Enter でなかまの力
 addEventListener('keydown', (e) => {
   if (!S) return;
   const k =

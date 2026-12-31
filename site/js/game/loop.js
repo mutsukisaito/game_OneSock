@@ -12,6 +12,7 @@ import { updateBring, updateHold, updateTaps } from './touch-scenes.js';
 import { STAGES } from '../story/index.js';
 
 // カメラがいま見ている場所
+// （いつも camera のほうを、これに合わせて動かす）
 export const cameraAt = new T.Vector3(2, 0, 0);
 
 // 「しらべる」場所の光を、ふわふわ動かす。しらべた所は小さくする

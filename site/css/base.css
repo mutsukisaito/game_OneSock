@@ -1,3 +1,20 @@
+/*
+  どの画面にも共通の見た目
+
+  css の読み方
+    #名前 { … }  … id="名前" の部品1つの見た目（例：#play はスタートのボタン）
+    .名前 { … }  … class="名前" が付いた部品ぜんぶの見た目
+    .a .b        … .a の中にある .b
+    .a.b         … a と b の両方が付いているもの
+    ::before / ::after … css だけで足す、かざりの部品
+    @media (…)   … 画面の大きさなどが、かっこの中にあてはまるときだけ使う
+    @keyframes   … 動き（アニメーション）の中身
+  よく使う大きさ：px 点の数／vw 画面の幅の1%／vh 画面の高さの1%／clamp(最小, ふだん, 最大)
+
+  色など、何度も使う値に名前を付ける。var(--red) のように使う
+  --cloth 布の白／--ink 文字の色／--red 赤／--thread ぬい糸／--dusk 夕やみの色
+  --t --b スマホの上と下の、部品を置かないほうがよい幅
+*/
 :root {
   color-scheme: light;
   --cloth: #fffaf0;
@@ -8,13 +25,16 @@
   --t: env(safe-area-inset-top, 0px);
   --b: env(safe-area-inset-bottom, 0px);
 }
+/* 幅の数え方を「わくまでふくむ」にそろえる */
 * {
   box-sizing: border-box;
   min-width: 0;
 }
+/* hidden と書いた部品は、必ずかくす */
 [hidden] {
   display: none !important;
 }
+/* 画面全体。スクロールしない */
 html,
 body {
   height: 100%;
@@ -22,6 +42,7 @@ body {
   overflow: hidden;
   background: var(--dusk);
 }
+/* 文字の書体と大きさ。ゲーム中に、文字がえらばれたり画面が動いたりしないようにする */
 body {
   font:
     500 18px/1.6 "Zen Maru Gothic",
@@ -39,10 +60,12 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
+/* キーボードで選んでいる部品の、黄色いわく */
 :focus-visible {
   outline: 4px solid #ffd23a;
   outline-offset: 3px;
 }
+/* 3Dの絵を描く、画面いっぱいの場所 */
 #view {
   position: fixed;
   inset: 0;
@@ -50,9 +73,11 @@ button {
   height: 100%;
   display: block;
 }
+/* ドット絵を、ぼやけさせずに大きくする */
 canvas {
   image-rendering: pixelated;
 }
+/* 場面のかわりめに、画面を暗くする幕 */
 #fade {
   position: fixed;
   inset: 0;

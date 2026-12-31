@@ -1,8 +1,10 @@
-// 第2章「おちばの こうえん」の3D背景。道具（箱・円柱・板・光）は tools.js のものを使う
+// ステージ2「おちばの こうえん」の3D背景。道具（箱・円柱・板・光）は tools.js のものを使う
 import * as T from 'three';
 import { leaves, item } from '../art/sprites.js';
 const FALL = ['#8a5a45', '#9c7048', '#7d5a48', '#a08254', '#86604e'];
 
+// 使っている道具（box 箱、cyl 円柱、panel 絵の板、halo 光、lamp 明かり など）の説明は tools.js にある
+// 数字はたいてい、大きさのあとに 場所 (x 左右, y 高さ, z 奥行き)
 export function buildPark(k) {
   const {
     scene,

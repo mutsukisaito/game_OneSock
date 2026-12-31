@@ -1,13 +1,17 @@
 // 絵の道具：キャラクターは img/character/ の画像を読みこみ、くつした・てぶくろなどの品物はコードで描く
-export const N = 40;
+// 品物の絵の大きさ（40 × 40 ドット）
+const N = 40;
 
+// 形をなめらかに描いてから、ドットに直すための、4倍の下書き
 const big = Object.assign(document.createElement('canvas'), { width: N * 4, height: N * 4 });
 const bg = big.getContext('2d', { willReadFrequently: true });
+// rgb … '#ff0000' のような色を [赤, 緑, 青] の数に直す／mix … 2つの色をまぜる（t は 0〜1）／O … 円の形
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const O = (x, y, rx, ry = rx) =>
   `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
 
+// 形 d の中に入っているドットに、しるしをつける
 function mask(d) {
   bg.setTransform(4, 0, 0, 4, 0, 0);
   bg.clearRect(0, 0, N, N);
@@ -29,6 +33,7 @@ function paint(parts) {
     g.fillStyle = `rgb(${col.map(Math.round)})`;
     g.fillRect(x, y, 1, 1);
   };
+  // 明るさの向き：右下を暗く、左上を明るくする
   for (const p of parts) {
     const m = mask(p.d);
     for (let y = 0; y < N; y++)
@@ -45,6 +50,7 @@ function paint(parts) {
         px(x, y, col);
       }
   }
+  // さいごに、外がわをこい色でふちどる
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++)
       if (
@@ -64,6 +70,8 @@ const along = (x, y) => {
   if (x >= cx) return cy + R * 1.57 + x - cx;
   return cy + R * Math.atan2(y - cy, cx - x);
 };
+// 模様：plain 無地／stripe しましま／dot 水玉／check チェック／star 星
+// (色1, 色2) を渡すと、「この場所 (x, y) は何色か」を答える関数になる
 const pat = {
   plain: (a) => () => a,
   stripe:
@@ -85,6 +93,7 @@ const pat = {
   },
 };
 
+// 品物の形。d は「線をどう引くか」を書いた文字（SVG の path と同じ書き方）、c は色
 const SHAPES = {
   sock: (f, a, b) => [
     { d: 'M8 8L24 8L24 21C24 25 28 25 31 26C36 28 37 32 35 36Q34 38 30 38L15 38C10 38 8 34 8 29Z', c: f },
@@ -114,6 +123,7 @@ const SHAPES = {
     { d: 'M2 34L38 34L38 37Q38 38 36 38L4 38Q2 38 2 36Z', c: '#8a5a44' },
   ],
 };
+// 品物の種類と、画面に出す名前
 export const KINDS = {
   sock: 'くつした',
   mitten: 'てぶくろ',
@@ -122,10 +132,12 @@ export const KINDS = {
   slipper: 'スリッパ',
 };
 
+// よく使う色
 const RED = '#f0263c',
   WHT = '#fffaf0',
   YEL = '#ffcf1a',
   BLU = '#1f7bf0';
+// 登場人物の名前と、ふきだしに出す名前の色
 export const CAST = {
   shima: { name: 'シマ', color: '#d3182e' },
   aibo: { name: 'シマ', color: '#c06a00' },
@@ -147,8 +159,11 @@ export const CAST = {
   count: { name: 'はくしゃく', color: '#7a1fc0' },
 };
 
+// 一度作った絵をしまっておく場所（同じ絵を何度も描かないため）
 const memo = new Map();
+// キャラクターの絵。mood は idle ふつう／back うしろ／happy うれしい／sad かなしい／blink まばたき
 export const sprite = (id, mood = 'idle') => memo.get(id + mood);
+// 品物の色の組み合わせ8つ × 模様5つ ＝ 40通りの柄
 const COLORS = [
   [RED, WHT],
   [BLU, WHT],
@@ -160,6 +175,7 @@ const COLORS = [
   ['#17b5c9', WHT],
 ];
 const PATS = ['plain', 'stripe', 'dot', 'check', 'star'];
+// 品物の絵。kind は種類、i は柄の番号（0〜39）
 export function item(kind, i) {
   const k = kind + i;
   if (!memo.has(k)) {
@@ -187,6 +203,7 @@ export function lookDiff(k1, i1, k2, i2) {
   diffs.set(key, n);
   return n;
 }
+// 敵の手の絵。fur は毛の色、pad は肉球の色
 export const paw = (fur, pad = '#ff9db5') =>
   paint([
     { d: 'M12 2L28 2L28 20L12 20Z', c: fur },
@@ -229,6 +246,7 @@ export function leaves(n) {
   memo.set(k, c);
   return c;
 }
+// カゴの絵
 export function basket() {
   const c = Object.assign(document.createElement('canvas'), { width: 56, height: 30 }),
     g = c.getContext('2d');
@@ -255,6 +273,8 @@ export function basket() {
   }
   return c;
 }
+// 画像ファイルがある人
+// 片割れは同じ絵を使うので、TWIN で「だれと同じ絵か」を決めている
 const DRAWN = [
   'shima',
   'aibo',
@@ -272,6 +292,7 @@ const DRAWN = [
 ];
 const TWIN = { picha: 'pocha', mito: 'ton', kakeru: 'hashiru', moko: 'fuka', fuwa: 'powa' };
 const POSES = ['idle', 'back', 'happy', 'sad', 'blink'];
+// 画像を読みこみ、横に5つならんだ表情を1つずつに切り分けて memo にしまう
 export async function loadArt() {
   await Promise.all(
     DRAWN.map(async (id) => {

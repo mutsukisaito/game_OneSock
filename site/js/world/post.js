@@ -1,13 +1,19 @@
 // 描いた3Dの絵に、写真のような ぼけ・光のにじみ・色の調整をくわえる（「後処理」という）
 import * as T from 'three';
 
+// このファイルの ` ` で囲まれた部分は、絵を描く部品（GPU）への命令で、GLSL という別のことば
+// むずかしいので、色味を変えたいとき以外はさわらなくて大丈夫
+//
+// 画面いっぱいの1枚の板に、絵を貼る命令
 const quadV = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+// post を作る。render を呼ぶと「3Dを描く → ぼかす → まぜる → 画面に出す」を行う
 export function makePost(renderer) {
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
     q = new T.Mesh(new T.PlaneGeometry(2, 2)),
     sc = new T.Scene();
   q.frustumCulled = false;
   sc.add(q);
+  // 絵をいったん描いておく紙。full は元の大きさ、a・b は半分、c・d は 1/4
   const rt = (o = {}) => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, ...o });
   const full = rt({ samples: 4 });
   full.depthTexture = new T.DepthTexture(4, 4);
@@ -15,6 +21,7 @@ export function makePost(renderer) {
     b = rt(),
     c = rt(),
     d = rt();
+  // 命令（GLSL）から、板にぬる材料を作る
   const sm = (fragmentShader, uniforms) =>
     new T.ShaderMaterial({
       vertexShader: quadV,
@@ -23,11 +30,13 @@ export function makePost(renderer) {
       depthTest: false,
       depthWrite: false,
     });
+  // 横かたてに、絵をぼかす
   const blur = sm(
     `varying vec2 v;uniform sampler2D t;uniform vec2 s;uniform float th;vec3 f(vec2 o){vec3 c=min(texture2D(t,v+o*s).rgb,vec3(4.));return max(c-th,0.);}
     void main(){vec3 c=f(vec2(0.))*.204;c+=(f(vec2(1.4))+f(vec2(-1.4)))*.29;c+=(f(vec2(3.3))+f(vec2(-3.3)))*.094;c+=(f(vec2(5.2))+f(vec2(-5.2)))*.014;gl_FragColor=vec4(c,1.);}`,
     { t: { value: null }, s: { value: new T.Vector2() }, th: { value: 0 } },
   );
+  // 元の絵と、ぼけた絵をまぜる。遠い所と画面の上下はぼかし、明るい所はにじませ、色味をととのえる
   const comp = sm(
     `varying vec2 v;uniform sampler2D t,bl,gl,z;uniform float n,f,focus,dof,flash;uniform vec2 px;
     float dist(vec2 u){float d=texture2D(z,u).x;return n*f/(f-d*(f-n));}
@@ -52,6 +61,7 @@ export function makePost(renderer) {
   );
   let W = 1,
     H = 1;
+  // pass … 板に m をぬって、紙 to に描く／bl … ぼかす
   const pass = (m, to) => {
     q.material = m;
     renderer.setRenderTarget(to);
@@ -63,6 +73,7 @@ export function makePost(renderer) {
     blur.uniforms.th.value = th;
     pass(blur, to);
   };
+  // size … 画面の大きさに合わせて、紙の大きさを変える
   return {
     comp,
     full,

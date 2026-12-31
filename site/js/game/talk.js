@@ -20,6 +20,7 @@ export function say(id, text, mood = 'idle') {
   $('#who').textContent = who?.name || '';
   $('#who').style.color = who?.color || '';
   $('#face').replaceChildren();
+  // 話す人の、顔と色
   if (who) {
     $('#face').append(bust(id, mood));
     $('#face').style.setProperty('--c', who.color);
@@ -28,6 +29,7 @@ export function say(id, text, mood = 'idle') {
     a.mood = mood;
     a.hop(4);
   }
+  // 1文字ずつに分ける。{漢字|よみ} は、ふりがなの付いた1つのかたまりにする
   const bits = [];
   for (const m of text.matchAll(/\{(.+?)\|(.+?)\}|([\s\S])/g)) {
     const s = document.createElement('span');
@@ -43,6 +45,7 @@ export function say(id, text, mood = 'idle') {
   $('#line').replaceChildren(...bits);
   return new Promise((done) => {
     let i = 0;
+    // 0.032秒ごとに、1文字ずつ見えるようにする
     const iv = setInterval(() => {
       if (i < bits.length) {
         bits[i++].classList.add('on');
@@ -52,6 +55,7 @@ export function say(id, text, mood = 'idle') {
         $('#more').hidden = false;
       }
     }, 32);
+    // タップされたとき。まだ途中なら全部出し、出おわっていれば閉じて次へ
     game.nextLine = () => {
       if (i < bits.length) {
         while (i < bits.length) bits[i++].classList.add('on');
@@ -68,6 +72,7 @@ export function say(id, text, mood = 'idle') {
 }
 
 // えらぶボタン付きの説明
+// 説明の下にボタンをならべ、何番目がえらばれたか（0から）を返す
 export function ask(text, labels) {
   const box = $('#talk'),
     c = $('#choice');

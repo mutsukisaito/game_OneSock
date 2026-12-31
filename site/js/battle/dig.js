@@ -1,13 +1,16 @@
-// 第2章のバトル：落ち葉をはらって、出てきた片方を同じ種類のカゴへ運ぶ。敵も掘って取っていく
+// ステージ2のバトル：落ち葉をはらって、出てきた片方を同じ種類のカゴへ運ぶ。敵も掘って取っていく
+// （s, o, L, u, dt など短い名前の意味は、battle.js のはじめを参照）
 import { item, basket, paw, portrait, leaves, KINDS } from '../art/sprites.js';
 import { copy, pause, clamp, setActive, active } from './battle.js';
 import { sfx } from '../common/audio.js';
 import { $, $$, calm } from '../common/page.js';
 const SHAKE = { first: 8, warn: 1.3 }; // ボスの「ぶるぶる」（秒）
+// カゴに書く名前
 const NAMES = { ...KINDS, sneaker: 'くつ' };
 
 // reach: 敵が1つ取るまでの秒数／gap: 落ち葉の山が増える間隔／fake: 空っぽの山の割合／baskets: カゴの数
 // wall: 壁 {n,sec,id}／dash: カケル {n,sec}／guard: ミトが守る回数／moko: 光って知らせる間隔（0 = なし）
+// このほかの every・steal・keep は、common/levels.js の DIG の説明を参照
 export function digBattle({
   rival = 'wanda',
   rivalName = 'ワンダ',
@@ -26,6 +29,7 @@ export function digBattle({
   steal = false,
   keep = 0.35,
 }) {
+  // ---- 画面の準備
   const el = $('#battle'),
     lane = $('.lane'),
     arm = $('#arm'),
@@ -36,6 +40,7 @@ export function digBattle({
   el.hidden = false;
   el.className = 'ready dig' + (baskets > 2 ? ' three' : '') + (practice ? ' practice' : '');
   document.body.classList.add('fighting');
+  // シマや敵の表情を変える。calmDown は、少したってから ふつうの顔にもどす
   const mood = (id, m) => $(id === 'shima' ? '#you' : '#riv').replaceChildren(portrait(id, m));
   let moodT = 0;
   const calmDown = () => {
@@ -49,6 +54,7 @@ export function digBattle({
   mood(rival, 'idle');
   $('#rivName').textContent = rivalName;
   $('#item').replaceChildren();
+  // カゴに、見本の絵と名前を付ける
   mine.forEach((b, i) => {
     b.classList.remove('here', 'aim');
     b.querySelector('.pic').replaceChildren(copy(item(kinds[i], i), 'sample'), copy(basket(), 'wicker'));
@@ -66,6 +72,9 @@ export function digBattle({
   }
   db.hidden = !dash;
   if (dash) $('#dashpic').replaceChildren(portrait('kakeru'));
+  // 勝負の状態（battle.js と同じもののほかに）
+  // spots 山を置く場所の一覧／dashes ダッシュの残り回数／dash ダッシュが続く残り時間
+  // shakes・warn ボスの「ぶるぶる」／glow モコが次に教えるまでの時間
   const s = {
     mode: 'dig',
     spots: [],
@@ -96,6 +105,7 @@ export function digBattle({
     glow: moko,
   };
   setActive(s);
+  // cols・rows 山のならび（よこ・たて）／z 品物の大きさ／take 敵が1つ取る秒数／run 出した種類の記録
   let L = { w: 300, h: 200, x: 0, y: 0 },
     u = 4,
     cols = 3,
@@ -104,6 +114,7 @@ export function digBattle({
     take = reach,
     run = [],
     hint = null;
+  // 画面のまんなかに大きな文字を出す
   const say = (t, c, stay) => {
     const n = $('#shout');
     n.textContent = t;
@@ -111,10 +122,12 @@ export function digBattle({
     void n.offsetWidth;
     n.classList.add(stay ? 'stay' : 'pop');
   };
+  // i 番目の場所の、まんなかの位置
   const cell = (i) => ({
     x: (((i % cols) + 0.5) * L.w) / cols,
     y: ((Math.floor(i / cols) + 0.47) * L.h) / rows,
   });
+  // 遊ぶ場所の大きさを測る。はじめの1回だけ、画面の形に合わせてならびを決める
   const measure = () => {
     const r = lane.getBoundingClientRect();
     L = { w: r.width, h: r.height, x: r.left, y: r.top };
@@ -128,9 +141,11 @@ export function digBattle({
   addEventListener('resize', measure);
 
   // ---- 落ち葉の山 o：{ k 種類（-1 = 空っぽ）, cover 葉の残り 1〜0, peek 端がのぞくか }
+  // list … いまある山ぜんぶ／real … 中身のある山／open … 葉がなくなり、見えている品物
   const list = () => s.spots.map((p) => p.o).filter(Boolean),
     real = () => list().filter((o) => o.k >= 0),
     open = (o) => o.k >= 0 && o.cover <= 0;
+  // 空いている場所に、新しい山を出す（only 空っぽにしない、bare 葉なし）
   const spawn = (only, bare) => {
     const free = s.spots.filter((p) => !p.o);
     if (!free.length) return null;
@@ -170,6 +185,7 @@ export function digBattle({
       );
     return o;
   };
+  // 山を消す
   const drop = (o) => {
     o.c?.remove();
     o.pile.remove();
@@ -177,6 +193,7 @@ export function digBattle({
     if (s.target === o) s.target = null;
     if (s.held === o) s.held = null;
   };
+  // 品物と葉の絵を、いまの位置に動かす。up は、葉から顔を出す高さ
   const place = (o) => {
     if (o !== s.held) {
       const c = cell(o.spot.i),
@@ -198,6 +215,7 @@ export function digBattle({
     o.pile.style.transform = `translate(${o.hx - w / 2}px,${o.hy + z * 0.5 - w * 0.68}px)`;
     o.pile.classList.toggle('glow', o.glow > 0);
   };
+  // 葉が n 枚、ぱっと散る
   const puff = (x, y, n) => {
     if (calm) return;
     for (let i = 0; i < n; i++) {
@@ -224,6 +242,7 @@ export function digBattle({
       ).onfinish = () => l.remove();
     }
   };
+  // 葉を amt だけどける。なくなったとき、空っぽの山なら消す
   const brush = (o, amt) => {
     if (o.cover <= 0) return;
     o.cover -= amt;
@@ -237,6 +256,7 @@ export function digBattle({
       }
     }
   };
+  // 品物が、カゴや敵（to）へ飛んでいく
   const fly = (o, to, small) => {
     const a = o.c.getBoundingClientRect(),
       b = to.getBoundingClientRect(),
@@ -263,6 +283,7 @@ export function digBattle({
     };
   };
 
+  // 点数・残り時間・ボタンの表示を、いまの状態に合わせる
   const hud = () => {
     $('#me').textContent = s.me;
     $('#them').textContent = s.them;
@@ -283,6 +304,7 @@ export function digBattle({
       db.setAttribute('aria-label', `カケルの ダッシュ。あと ${s.dashes}かい`);
     }
   };
+  // 正しくカゴに入った
   const score = (o, side) => {
     mine.forEach((b) => b.classList.remove('here'));
     if (s.target === o) s.p *= keep;
@@ -304,6 +326,7 @@ export function digBattle({
     s.me++;
     s.combo++;
     s.best = Math.max(s.best, s.combo);
+    // 5れんぞくごとに、おまけで1点
     if (s.combo % 5 === 0) {
       s.me++;
       sfx('combo');
@@ -311,6 +334,7 @@ export function digBattle({
     } else sfx('ok');
     hud();
   };
+  // 品物 o を side 番目のカゴへ。ちがうカゴなら false
   const sortTo = (o, side) => {
     if (!s.on || s.lock > 0) return false;
     if (o.k === side) {
@@ -344,6 +368,7 @@ export function digBattle({
   };
 
   // ---- なかまの力
+  // ピチャの壁：しばらく、敵が取れなくなる
   s.useWall = () => {
     if (!s.on || practice || !s.walls || s.wall > 0) return;
     s.walls--;
@@ -354,6 +379,7 @@ export function digBattle({
     el.classList.add('walled');
     hud();
   };
+  // カケルのダッシュ：しばらく、さわるだけで正しいカゴへ飛んでいく
   s.useDash = () => {
     if (!s.on || !s.dashes || s.dash > 0 || (practice && !s.teach)) return;
     s.dashes--;
@@ -364,6 +390,7 @@ export function digBattle({
     db.classList.remove('call');
     hud();
   };
+  // 練習のさいごに、ダッシュの使い方を教える
   const teachDash = () => {
     s.teach = true;
     s.left = 3;
@@ -394,6 +421,7 @@ export function digBattle({
     o.oy = o.y - y;
     sfx('tap');
   };
+  // cx, cy は画面全体での位置。L.x, L.y を引くと、遊ぶ場所の中の位置になる
   s.grab = (cx, cy) => {
     if (!s.on || (s.teach && !s.dash)) return false;
     pick(cx - L.x, cy - L.y);
@@ -402,6 +430,7 @@ export function digBattle({
   // 画面の左から順のカゴ番号（3つのとき、真ん中は3番目に追加したカゴ）
   const order = baskets > 2 ? [0, 2, 1] : [0, 1],
     side = (x, y) => (y < L.h * 0.93 ? -1 : order[clamp(Math.floor((x / L.w) * baskets), 0, baskets - 1)]);
+  // つかんでいれば運ぶ。まだなら、すべらせた先の山をさわる
   s.move = (cx, cy) => {
     if (!s.on) return;
     const x = cx - L.x,
@@ -411,13 +440,15 @@ export function digBattle({
       pick(x, y);
       return;
     }
+    // つかんだ所のずれを、だんだん指に合わせる
     o.ox *= 0.85;
     o.oy *= 0.85;
     o.x = x + o.ox;
     o.y = y + o.oy;
     const k = side(o.x, o.y);
-    mine.forEach((b, i) => b.classList.toggle('aim', i === k)); // つかんだ所のずれを、だんだん指に合わせる
+    mine.forEach((b, i) => b.classList.toggle('aim', i === k));
   };
+  // 指をはなす。vx, vy は指の速さ
   s.release = (vx = 0, vy = 0) => {
     const o = s.held;
     if (!o) return;
@@ -439,6 +470,7 @@ export function digBattle({
     if (seen) sortTo(o, s.dash > 0 ? o.k : k);
   };
 
+  // ---- 1秒に何十回も呼ばれ、山・敵の手・時間を少しずつ進める
   s.update = (dt) => {
     if (s.wall > 0 && (s.wall -= dt) <= 0) el.classList.remove('walled');
     if (s.dash > 0 && (s.dash -= dt) <= 0) {
@@ -465,6 +497,7 @@ export function digBattle({
         from = bare.length ? bare : c;
       s.target = from[(Math.random() * from.length) | 0] || null;
     }
+    // want … 手をどこまで伸ばしたいか（0〜1）。s.arm が、それになめらかに近づく
     const t = s.target,
       top = u * -6,
       dx = t ? t.hx - L.w / 2 : 0,
@@ -483,16 +516,20 @@ export function digBattle({
     arm.style.height = 14 + s.arm * Math.max(20, Math.hypot(dx, dy) - 14 - u * 8) + 'px';
     arm.style.transform = `rotate(${-s.ang}rad)`;
     arm.classList.toggle('near', s.arm > 0.62);
+    // ここから下は、勝負の最中だけ
     if (!s.on) return;
     s.lock -= dt;
+    // 時間が来たら、新しい山を足す
     if (!s.teach && (s.gap -= dt) <= 0) {
       s.gap = practice ? 0.5 : gap * (0.85 + Math.random() * 0.3);
       if (real().length < (practice ? 3 : s.spots.length - 2)) spawn(!!practice);
     }
     if (s.teach && s.dash > 0 && !real().length) for (let i = 0; i < 3; i++) spawn(true, true);
     if (practice) return;
+    // 残り時間を減らす
     s.el += dt;
     s.t = Math.max(0, time - s.el);
+    // モコの力：かくれている品物を、ときどき光らせて教える
     if (moko && (s.glow -= dt) <= 0) {
       const c = real().filter((o) => o.cover > 0.5 && !o.peek);
       if (c.length) {
@@ -501,6 +538,7 @@ export function digBattle({
         sfx('glow');
       }
     }
+    // ボスの「ぶるぶる」：予告のあと、品物がまた葉にかくれる。壁があれば防げる
     if (boss) {
       const at_ = SHAKE.first + s.shakes * every,
         w = s.el >= at_ - SHAKE.warn && s.el < at_;
@@ -533,6 +571,7 @@ export function digBattle({
         }
       }
     }
+    // 敵の手がとどいたら（s.p が 1 になったら）、取られる
     if (t && t.spot.o === t && !blocked && !s.warn && (s.p += dt / take) >= 1) {
       puff(t.hx, t.hy, 4);
       fly(t, $('#riv'), true);
@@ -551,7 +590,9 @@ export function digBattle({
   };
   hud();
   measure();
+  // ---- 始まりの合図から、終わりまで
   return new Promise(async (done) => {
+    // 勝負が終わったとき。結果を見せて、画面をかたづける
     s.finish = async () => {
       clearTimeout(moodT);
       const win = s.me > s.them;
@@ -563,6 +604,7 @@ export function digBattle({
       el.classList.remove('warn', 'dashing', 'walled');
       wb.disabled = db.disabled = true;
       db.classList.remove('call');
+      // 練習が終わったとき
       if (practice) {
         await pause(900);
         say('れんしゅう おわり！', 'good');
@@ -588,6 +630,7 @@ export function digBattle({
       if (active() === s) setActive(null);
       done({ win, me: s.me, them: s.them, best: s.best, miss: s.miss });
     };
+    // 始まりの合図
     if (practice) {
       say('はっぱを さわって\nカゴへ はこぼう！', 'num mini');
       await pause(1700);

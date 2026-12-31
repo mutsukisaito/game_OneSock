@@ -1,6 +1,7 @@
 // ステージ3「ゆうやけの しょうてんがい」の物語
 // scenes3 … 場面ごとの、せりふと動き。await は「終わるまで待つ」という意味
 // stage3 … どこまで歩いたら、どの場面が始まるか
+// （say や walk など、よく使うものの説明は stage1.js のはじめにある）
 import { music, sfx } from '../common/audio.js';
 import { addActor } from '../game/actor.js';
 import { setMode } from '../game/control.js';

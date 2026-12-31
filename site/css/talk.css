@@ -1,3 +1,8 @@
+/*
+  会話の画面：ふきだし、説明の帯、えらぶボタン
+
+  ぬい目のある、布の札（クリアの画面で使う）
+*/
 .tag {
   position: relative;
   background: var(--cloth);
@@ -6,6 +11,7 @@
   outline: 2px dashed var(--thread);
   outline-offset: -10px;
 }
+/* 会話の間、画面全体をおおう。どこをタップしても次へ進む */
 #talk {
   position: fixed;
   inset: 0;
@@ -19,12 +25,14 @@
   position: relative;
   width: min(720px, 100%);
 }
+/* 話している人の名前 */
 #who {
   display: block;
   font-weight: 900;
   font-size: 17px;
   line-height: 1.3;
 }
+/* ことば。1文字ずつ span に入っていて、.on が付くと見える */
 #line {
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -55,6 +63,7 @@
   min-height: calc(var(--f) + 24px);
   box-shadow: 0 6px 0 #20233a55;
 }
+/* ふきだしのしっぽ。--tail は、js が話し手の位置に合わせて決める */
 .speech::before {
   content: "";
   position: absolute;
@@ -65,6 +74,7 @@
   border-width: 0 13px 17px;
   border-bottom-color: #fff;
 }
+/* 顔。--c は、話し手の色 */
 .speech #face {
   position: absolute;
   left: 14px;
@@ -101,6 +111,7 @@
 .narr #who {
   display: none;
 }
+/* 「次へ」の、小さな三角 */
 #more {
   position: absolute;
   right: 22px;
@@ -120,6 +131,7 @@
     translate: 0 5px;
   }
 }
+/* えらぶボタン */
 #choice {
   display: flex;
   flex-wrap: wrap;

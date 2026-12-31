@@ -1,9 +1,13 @@
 // 3Dの景色を作る道具（箱・円柱・絵を貼った板・光）。ステージごとの景色は street / park / roof / manor / home.js
 import * as T from 'three';
+// 短い名前の意味：g 絵を描く道具／w 幅／h 高さ／d 奥行き／m 材料（色や模様）／c 色または絵
+// T は Three.js（3Dの絵を描くための、だれでも使える道具）
 let seed = 7;
+// 0〜1 の「でたらめな数」。いつも同じ順番で出るので、景色が毎回同じになる
 export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 export const PPU = 16; // 1ユニットあたりのドット数
 
+// w × h ドットの紙を作り、draw で絵を描く
 export function canvas(w, h, draw) {
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h }),
     g = c.getContext('2d');
@@ -11,6 +15,7 @@ export function canvas(w, h, draw) {
   draw(g, w, h);
   return c;
 }
+// 絵を、3Dの物に貼れる「模様」に直す（repeat を付けると、くり返してならべる）
 export function tex(c, repeat) {
   const t = new T.CanvasTexture(c);
   t.magFilter = T.NearestFilter;
@@ -20,6 +25,7 @@ export function tex(c, repeat) {
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 }
+// shade … 色を k 倍の明るさにする／speckle … 少しざらざらした地の色でぬる
 const shade = (hex, k) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${[n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, v * k)) | 0)})`;
@@ -32,6 +38,9 @@ const speckle = (g, w, h, base, amt = 0.12) => {
     }
 };
 
+// 材料の模様。使うものだけ、その場で描く
+// stone 石だたみ／brick れんが／plaster しっくいの壁／wood 木／card 段ボール／metal 金属
+// litter 落ち葉の地面／tile かわら／slab 屋上の床／bark 木の皮／fall もみじ／leaf 木の葉
 const TX = {
   stone: () =>
     canvas(64, 64, (g, w, h) => {
@@ -191,15 +200,19 @@ const TX = {
     }),
 };
 
+// 景色を1つ作る。low は軽くするか、build は中身を作る関数（buildStreet など）
 export function makeWorld(low, build) {
   seed = 7;
+  // mats 作った材料（使い回す）／solids 通りぬけられない場所／tickers 毎回動かすもの
   const scene = new T.Scene();
   const mats = {},
     solids = [],
     tickers = [];
+  // mat … 模様のある材料／plain … 1色の材料
   const mat = (n) => (mats[n] ??= new T.MeshStandardMaterial({ map: tex(TX[n](), 1), roughness: 0.92 }));
   const plain = (c, o = {}) =>
     (mats[c + JSON.stringify(o)] ??= new T.MeshStandardMaterial({ color: c, roughness: 0.85, ...o }));
+  // 作った物 m を、(x, y, z) に置く
   const put = (m, x, y, z, cast = 1) => {
     m.position.set(x, y, z);
     m.castShadow = !!cast;
@@ -207,6 +220,7 @@ export function makeWorld(low, build) {
     scene.add(m);
     return m;
   };
+  // 箱を置く。solid を付けると、通りぬけられなくなる
   const box = (w, h, d, m, x, y, z, solid) => {
     const g = new T.BoxGeometry(w, h, d),
       uv = g.attributes.uv,
@@ -220,6 +234,7 @@ export function makeWorld(low, build) {
     if (solid) solids.push([x - w / 2 - 0.45, x + w / 2 + 0.45, z - d / 2 - 0.4, z + d / 2 + 0.4]);
     return put(new T.Mesh(g, m), x, y + h / 2, z);
   };
+  // 円柱を置く（r1 上の太さ、r2 下の太さ、seg 角の数）
   const cyl = (r1, r2, h, m, x, y, z, solid, seg = 10) => {
     if (solid) solids.push([x - r2 - 0.4, x + r2 + 0.4, z - r2 - 0.35, z + r2 + 0.35]);
     return put(new T.Mesh(new T.CylinderGeometry(r1, r2, h, seg), m), x, y + h / 2, z);
@@ -237,6 +252,7 @@ export function makeWorld(low, build) {
     });
     return put(new T.Mesh(new T.PlaneGeometry(w, h, o.seg || 1, 1), m), x, y, z, o.cast);
   };
+  // ぼんやりした丸い光の絵
   const glowTex = tex(
     canvas(64, 64, (g) => {
       const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -248,6 +264,7 @@ export function makeWorld(low, build) {
     }),
   );
   glowTex.magFilter = glowTex.minFilter = T.LinearFilter;
+  // ぼんやりした光を置く（s 大きさ、o こさ）
   const halo = (c, s, x, y, z, o = 0.5) => {
     const m = new T.Sprite(
       new T.SpriteMaterial({
@@ -264,6 +281,7 @@ export function makeWorld(low, build) {
     scene.add(m);
     return m;
   };
+  // ななめにさす光の絵
   const beamTex = tex(
     canvas(32, 64, (g) => {
       const d = g.createImageData(32, 64);
@@ -278,6 +296,7 @@ export function makeWorld(low, build) {
     }),
   );
   beamTex.magFilter = T.LinearFilter;
+  // ななめにさす光を置く（top 上の幅、bot 下の幅、h 長さ）
   const beam = (c, top, bot, h, x, y, z, o = 0.2) => {
     const g = new T.BufferGeometry();
     g.setAttribute(
@@ -303,12 +322,14 @@ export function makeWorld(low, build) {
     scene.add(m);
     return m;
   };
+  // まわりを照らす明かりを置く（i 強さ、dist とどく距離）
   const lamp = (c, i, dist, x, y, z) => {
     const l = new T.PointLight(c, i, dist, 1.6);
     l.position.set(x, y, z);
     scene.add(l);
     return l;
   };
+  // 文字の書かれた絵（かんばん用）
   const text = (s, w, h, size, fg, bg, line) =>
     canvas(w, h, (g) => {
       g.fillStyle = bg;
@@ -336,6 +357,7 @@ export function makeWorld(low, build) {
   sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
 
+  // ここで、ステージごとの中身を作る
   const extra = build({
     glowTex,
     scene,
@@ -379,6 +401,7 @@ export function makeWorld(low, build) {
   dust.frustumCulled = false;
   scene.add(dust);
 
+  // update は毎回の描き直しで呼ばれ、光とほこりを動かす（t 時刻、fx カメラの左右の位置）
   return {
     ...extra,
     scene,

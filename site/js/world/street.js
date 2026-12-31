@@ -2,6 +2,8 @@
 import * as T from 'three';
 import { PPU, canvas, rnd, tex } from './tools.js';
 
+// 使っている道具（box 箱、cyl 円柱、panel 絵の板、halo 光、lamp 明かり など）の説明は tools.js にある
+// 数字はたいてい、大きさのあとに 場所 (x 左右, y 高さ, z 奥行き)
 export function buildStreet({
   scene,
   solids,
