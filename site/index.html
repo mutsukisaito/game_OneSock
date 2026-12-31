@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><title>かたっぽの旅</title>
-<meta name="claude:search" content="片方だけになった赤白しましまの靴下シマが、相棒を探して旅に出る子ども向けRPGの第1章試作版。夕暮れの路地を歩いて仲間に出会い、ネズミと仕分けの早さを競う。3D背景に鮮やかなドット絵のキャラクターが立つ、HD-2D風の見た目。スマホとPCで遊べるゲーム。">
+<meta name="claude:search" content="片方だけになった赤白しましまの靴下シマが、相棒を探して旅に出る子ども向けRPGの試作版。夕暮れの路地と落ち葉の公園の2章を歩いて仲間に出会い、ネズミや犬と仕分けの早さを競う。章と難しさを選べる。3D背景に鮮やかなドット絵のキャラクターが立つ、HD-2D風の見た目。スマホとPCで遊べるゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -13,7 +13,7 @@
 <button id="mute" aria-pressed="false" aria-label="おとを けす"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="on"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.2 6.3a8 8 0 0 1 0 11.4"/></g><g class="off"><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></g></svg></button>
 <div id="hint" aria-live="polite"></div>
 <div id="stick" hidden><i></i></div>
-<section id="start"><h1>かたっぽの<span><ruby>旅<rt>たび</rt></ruby></span></h1><p>だい1しょう コインランドリーの うらろじ</p><div id="levels" role="radiogroup" aria-label="むずかしさ"></div><button id="play" disabled>よみこみちゅう…</button><div id="trial"><span>だい2しょうの ためしあそび</span><button type="button">ワンダ 1せんめ</button><button type="button">ワンダ ボス</button></div></section>
+<section id="start"><h1>かたっぽの<span><ruby>旅<rt>たび</rt></ruby></span></h1><p id="chap"></p><div id="chapters" class="seg" role="radiogroup" aria-label="しょうを えらぶ"></div><div id="levels" class="seg" role="radiogroup" aria-label="むずかしさ"></div><button id="play" disabled>よみこみちゅう…</button></section>
 <section id="talk" hidden aria-live="polite"><div class="box"><div id="face"></div><strong id="who"></strong><p id="line"></p><div id="choice"></div><b id="more"></b></div></section>
 <section id="battle" hidden>
   <div class="bar"><span class="pt me"><small>シマ</small><b id="me">0</b></span><div class="mid"><span id="clock">30</span><div id="tug"><i></i></div></div><span class="pt"><small id="rivName"></small><b id="them">0</b></span></div>
@@ -24,6 +24,6 @@
   <button class="bk m"><span class="pic"></span><b></b></button>
   <p id="shout"></p>
 </section>
-<section id="end" hidden><div class="tag"><h2>だい1しょう クリア！</h2><div id="endpic"></div><dl id="stats"></dl><p>つづきは「おちばの こうえん」へ。</p><button id="again">もういちど あそぶ</button></div></section>
+<section id="end" hidden><div class="tag"><h2>だい1しょう クリア！</h2><div id="endpic"></div><dl id="stats"></dl><p id="endmsg"></p><button id="next">つぎの しょうへ</button><button id="again">スタートに もどる</button></div></section>
 <script type="module" src="main.js"></script>
 </body></html>
