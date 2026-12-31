@@ -1,12 +1,14 @@
-# art-src/*.webp（緑背景・4ポーズ）→ art/*.png と site/art.js（ゲーム用データ）
-import numpy as np, base64, io, os
+# 元の絵 art-src/*.webp（緑背景・4ポーズ）から、ゲーム用のドット絵 site/img/character/*.png を作る
+# 使い方：python3 convert.py（numpy と Pillow が必要）
+# できる画像は、横に「ふつう・うしろ・うれしい・かなしい・まばたき」の5コマ
+import numpy as np, os
 from PIL import Image
 CFG = {'shima': {}, 'picha': {}, 'mito': {}, 'kakeru': {}, 'moko': {}, 'nyan': {}, 'fuwa': {'lid': (3, 3, 'back')}, 'chuta': {'flip': 1}, 'goro': {'lid': (0, 1, 'back')}, 'aibo': {'lid': (3, 2, 'flat')}, 'count': {'cell': 5.75, 'size': 104, 'noblink': 1},
        'wanda': {'flip': 1, 'lid': (3, 1, 'top')}, 'oyabun': {'flip': 1, 'cell': 5.75, 'size': 104, 'noblink': 1}}
+OUT = os.environ.get('OUT', 'site/img/character')  # 書き出す場所
 POSES = ['idle', 'back', 'happy', 'sad']
-js = []; prev = Image.new('RGB', (4 * 208, len(CFG) * 208), (93, 95, 102))
 def blink(a, back, up=2, side=1, how=''):  # up, side = まゆまで消すときの広さ
-    #  # 黒目を見つけて、まぶたの線に置きかえる
+    # 黒目を見つけて、まぶたの線に置きかえる
     b = a.copy(); H, W = a.shape[:2]
     dark = (a[..., :3].astype(int).sum(2) < 45) & (a[..., 3] > 0); seen = np.zeros((H, W), bool); eyes = []
     for y in range(H):
@@ -33,7 +35,7 @@ def blink(a, back, up=2, side=1, how=''):  # up, side = まゆまで消すとき
         assert not [1 for y in range(ya, yb) for x in range(xa, xb) if b[y, x, :3].astype(int).sum() < 200 and not near(y, x)], ('まばたき：目を消した所に黒い点が残っている', how, y0, x0)
         m = y0 + (y1 - y0) * 3 // 5; b[m:m + 2, x0 - 1:x1 + 2] = (20, 10, 24, 255)
     return b, eyes
-for r, (n, c) in enumerate(CFG.items()):
+for n, c in CFG.items():
     im = np.asarray(Image.open(f'art-src/{n}.webp').convert('RGB')).astype(int); cell = c.get('cell', 7.4); S = c.get('size', 80)
     R, G, B = im[..., 0], im[..., 1], im[..., 2]; bg = (G > 110) & (G > 1.35 * np.maximum(R, B)); out = {}
     for k, p in enumerate(POSES):
@@ -55,14 +57,9 @@ for r, (n, c) in enumerate(CFG.items()):
     strip = Image.fromarray(np.concatenate([out[p] for p in POSES], 1)); q = strip.convert('RGB')
     s = np.dstack([np.asarray(q), np.asarray(strip)[..., 3]]); s[s[..., 3] == 0] = 0
     f = [s[:, i * S:(i + 1) * S] for i in range(4)]; bl, eyes = (f[0], []) if c.get('noblink') else blink(f[0], f[1], *c.get('lid', ())); print(n, 'eyes', [tuple(map(int, e)) for e in eyes])
-    sheet = Image.fromarray(np.concatenate([*f, bl], 1).copy()); sheet.save(f'art/{n}.png', optimize=True)
-    js.append(f"  {n}: '{'data:image/png;base64,' + base64.b64encode(open(f'art/{n}.png','rb').read()).decode()}',")
-    for i, z in enumerate([f[0], f[1], f[2], bl]):
-        t = Image.fromarray(z.copy()).resize((208, 208), 0); prev.paste(t, (i * 208, r * 208), t)
+    sheet = Image.fromarray(np.concatenate([*f, bl], 1).copy()); sheet.save(f'{OUT}/{n}.png', optimize=True)
 # 検査：まばたきで変わってよいのは目のまわりだけ。黒い点が増えていたら止める
 for n, c in CFG.items():
-    z = np.asarray(Image.open(f'art/{n}.png')).astype(int); S = z.shape[0]; f0, f4 = z[:, :S], z[:, 4 * S:]
+    z = np.asarray(Image.open(f'{OUT}/{n}.png')).astype(int); S = z.shape[0]; f0, f4 = z[:, :S], z[:, 4 * S:]
     d0, d4 = [((f[..., :3].sum(2) < 200) & (f[..., 3] > 0)).sum() for f in (f0, f4)]; assert d4 <= d0, (n, 'まばたきの絵に黒い部分が増えている', d0, d4)
     assert (f0[..., 3] == f4[..., 3]).all(), (n, 'まばたきで形が変わっている')
-open('site/art.js', 'w').write('// 生成画像を整形したキャラクター絵。横に「ふつう・うしろ・うれしい・かなしい・まばたき」の5コマ（convert.py が書き出す）\nexport const ART = {\n' + '\n'.join(js) + '\n};\n')
-prev.save('/tmp/claude-0/s/151807146089/scratchpad/prev.png'); print(os.path.getsize('site/art.js'))

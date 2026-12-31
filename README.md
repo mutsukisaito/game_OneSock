@@ -19,20 +19,54 @@ Three.js と文字の書体はネットから読み込むため、インター�
 5. しょうねんの いえ
 
 ## ファイル
+遊ぶのに必要なものは、すべて `site/` の中です。種類ごとにフォルダを分けています。
+
+```
+site/
+├── index.html        画面の骨組み。ここから css と js を読みこむ
+├── img/              画像
+│   ├── icon.png      タブやホーム画面のアイコン
+│   └── character/    キャラクターの絵（1人1枚、横に5つの表情）
+├── css/              見た目（色・大きさ・配置・動き）
+└── js/               動き
+    ├── main.js       入口。最初に読みこまれる
+    ├── common/       どこでも使う道具：音・難しさの数値・記録
+    ├── art/          絵を読みこむ、品物のドット絵を描く
+    ├── world/        ステージごとの3Dの景色
+    ├── battle/       4種類のバトル
+    ├── game/         移動・会話・仲間・カメラなど、ゲームの土台
+    └── story/        ステージごとの物語とせりふ、エンディング
+```
+
+### 直したいときに見る場所
+| 直したいこと | ファイル |
+|---|---|
+| せりふ・物語の流れ | `site/js/story/stage1.js` 〜 `stage5.js` |
+| 難しさ（敵の速さ・数） | `site/js/common/levels.js` |
+| バトルの動き | `site/js/battle/` の `battle.js`（1）`dig.js`（2）`match.js`（3）`pair.js`（4） |
+| 景色 | `site/js/world/` の `street.js` `park.js` `roof.js` `manor.js` `home.js` |
+| 音楽・効果音 | `site/js/common/audio.js` |
+| エンディングの絵とことば | `site/js/story/ending.js` |
+| 色・文字の大きさ・ボタン | `site/css/`（画面ごとに1ファイル） |
+| キャラクターの絵 | `art-src/` の元の絵を差しかえて `python3 convert.py` |
+
+css は `index.html` に書いた順に読みこまれ、あとに書いたものが優先されます。並び順は変えないでください。
+
+### そのほか
 | 場所 | 中身 |
 |---|---|
-| `site/main.js` | 物語・移動・会話・章の進み方 |
-| `site/world.js` `park.js` `roof.js` `manor.js` `home.js` | 各章の景色 |
-| `site/battle.js` `dig.js` `match.js` `pair.js` | 4種類のバトル |
-| `site/levels.js` | 難しさの数値 |
-| `site/ending.js` | エンディングの絵 |
-| `site/sprites.js` `art.js` | キャラクターと持ち物の絵 |
-| `site/audio.js` | 音楽と効果音 |
-| `art-src/` → `convert.py` → `art/` と `site/art.js` | 元の絵からゲーム用の絵を作る |
+| `art-src/` | キャラクターの元の絵 |
+| `convert.py` | 元の絵から `site/img/character/` を作る |
 | `character-prompts.md` | キャラクターの絵を頼むときの文章 |
+| `tests/` | 自動の試験 |
 
 ## 公開
 いまは非公開です。公開するときは、GitHubの Settings → Pages → Source を「GitHub Actions」にしてから、Actions → 「Webで公開」→ Run workflow を押します（無料プランでは、リポジトリを Public にする必要があります）。
 
 ## 自動の試験
-`tests/` に、ゲームを自動で遊んで確かめる道具があります（Playwright が必要）。例：`cd tests && PORT=9000 node s5.js phone 0 1`（最終章の始めから次の場面まで）。撮った画面は `tests/` に残ります。
+`tests/` に、ゲームを自動で遊んで確かめる道具があります（Playwright が必要）。例：`cd tests && PORT=9000 node s5.js phone 0 1`（ステージ5の始めから次の場面まで）。撮った画面は `tests/` に残ります。
+
+見た目（css）だけを直したときは、`OLD=直す前のsiteフォルダ PORT=9000 node css.js` で、変わった所を一覧にできます。
+
+## 記録（コミット）の書き方
+何を変えたかが、日本語でわかるように書きます。例：「ステージ2の敵の手を少しおそくした」

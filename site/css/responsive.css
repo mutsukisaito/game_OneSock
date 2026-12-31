@@ -1,0 +1,164 @@
+@media (max-width: 560px) {
+  #line {
+    font-size: 19px;
+  }
+  .narr #line {
+    font-size: 17px;
+  }
+  .speech {
+    --f: 74px;
+    padding: 12px 18px 16px calc(var(--f) + 24px);
+    min-height: calc(var(--f) + 22px);
+  }
+  .speech #face {
+    left: 12px;
+    bottom: 11px;
+  }
+  .speech #more {
+    right: 14px;
+    bottom: 10px;
+  }
+  .btn4 {
+    width: 46px;
+    height: 46px;
+  }
+  .btn4 canvas {
+    width: 35px;
+  }
+}
+@media (max-height: 480px) {
+  #battle {
+    --u: min(0.8vw, 0.78vh);
+    padding-inline: max(8px, calc(50vw - 330px));
+  }
+  .bar {
+    padding-top: 4px;
+  }
+  .pt {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .pt b {
+    font-size: 24px;
+  }
+  #clock {
+    font-size: 20px;
+  }
+  .speech {
+    --f: 80px;
+    padding-block: 10px 12px;
+    min-height: calc(var(--f) + 20px);
+  }
+  .speech #face {
+    bottom: 10px;
+  }
+  #shout {
+    top: 24%;
+    font-size: 26px;
+  }
+  #shout.num {
+    font-size: 64px;
+  }
+  #shout.mini {
+    font-size: 34px;
+  }
+  #start {
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+  #start p {
+    margin: 0.3em 0;
+    font-size: 16px;
+  }
+  #start small {
+    margin-top: 9px;
+  }
+  #play {
+    min-height: 54px;
+    margin-top: 12px;
+  }
+  h1 {
+    font-size: 52px;
+  }
+  .hero {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  #wall {
+    width: 54px;
+    height: 54px;
+    margin-bottom: 16px;
+  }
+  .flow #shout {
+    top: 52%;
+  }
+  #battle.dig {
+    grid-template-rows: auto 15fr 48fr 30fr;
+    padding-inline: max(8px, calc(50vw - 330px)) max(84px, calc(50vw - 330px));
+  }
+  .dig .hero {
+    position: absolute;
+    grid-area: auto;
+    right: max(10px, env(safe-area-inset-right, 0px));
+    bottom: 16px;
+    flex-direction: column;
+    gap: 20px;
+    padding: 0;
+  }
+  .dig .self {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+  }
+  .dig #you {
+    display: none;
+  }
+  .dig #wall,
+  .dig #dash {
+    margin: 0;
+  }
+  .dig .pic {
+    max-width: 18vh;
+  }
+  .dig #riv canvas {
+    width: 20vh;
+  }
+  #levels {
+    margin-top: 7px;
+  }
+  .seg {
+    padding: 3px;
+  }
+  .seg button {
+    min-height: 40px;
+  }
+  #end .tag {
+    padding: 18px 26px;
+  }
+  #endpic canvas {
+    width: 56px;
+  }
+  #stats {
+    margin: 4px 12px;
+  }
+  #end p {
+    margin: 4px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #way path,
+  #more,
+  .gust .lane,
+  #dash,
+  .walled #dam,
+  .board::after,
+  #riv,
+  #wall,
+  .shake,
+  .hit,
+  .bk.here .pic,
+  #arm.near #paw {
+    animation: none;
+  }
+}

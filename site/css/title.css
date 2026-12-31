@@ -1,0 +1,156 @@
+#play:active,
+#again:active {
+  translate: 0 4px;
+  box-shadow: none;
+}
+
+#start {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(8vh + var(--t)) 16px calc(24px + var(--b));
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(#20233acc, #20233a00 55%);
+}
+h1 {
+  font:
+    400 clamp(44px, 12vw, 104px)/1.1 "Mochiy Pop One",
+    "Zen Maru Gothic",
+    sans-serif;
+  margin: 0;
+  color: #fffaf0;
+  -webkit-text-stroke: clamp(8px, 1.6vw, 14px) var(--red);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 6px 0 #6d1026);
+}
+h1 span {
+  display: inline-block;
+}
+rt {
+  font-size: 0.3em;
+  -webkit-text-stroke-width: 6px;
+  user-select: none;
+}
+#start p {
+  margin: 0.6em 0;
+  font-size: clamp(17px, 2.6vw, 24px);
+  text-shadow: 0 2px 0 #20233a;
+}
+#play,
+#again,
+#next {
+  margin-top: auto;
+  min-height: 68px;
+  padding: 0 44px;
+  border: 0;
+  border-radius: 34px;
+  background: #ffcf1a;
+  color: var(--ink);
+  font:
+    400 24px "Mochiy Pop One",
+    "Zen Maru Gothic",
+    sans-serif;
+  box-shadow: 0 6px 0 #a86a00;
+  outline: 2px dashed #a86a00;
+  outline-offset: -9px;
+}
+#levels {
+  margin-top: 12px;
+}
+#chapters {
+  margin-top: auto;
+}
+.seg button.done::after {
+  content: "★";
+  color: #e79a00;
+  margin-left: 4px;
+}
+.seg {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 30px;
+  background: #20233acc;
+  max-width: 100%;
+}
+.seg button {
+  min-height: 46px;
+  padding: 0 clamp(12px, 4vw, 22px);
+  border: 0;
+  border-radius: 23px;
+  background: none;
+  color: #d9dcea;
+  font-weight: 700;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.seg button[aria-checked="true"] {
+  background: #fffaf0;
+  color: var(--red);
+}
+#play {
+  margin-top: 18px;
+}
+#play:disabled {
+  background: #b9b3ae;
+  box-shadow: 0 6px 0 #6d6872;
+  outline-color: #6d6872;
+}
+#start small {
+  font-size: 14px;
+  margin-top: 14px;
+  text-shadow: 0 1px 3px #20233a;
+}
+#chapters {
+  align-items: center;
+}
+#chapters span {
+  padding: 0 4px 0 14px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+}
+#chapters button {
+  position: relative;
+  width: 46px;
+  padding: 0;
+  font-size: 20px;
+}
+#chapters button.done::after {
+  position: absolute;
+  margin: 0;
+  right: 1px;
+  top: -4px;
+  font-size: 14px;
+}
+#chapters button:disabled::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 9px;
+  width: 9px;
+  height: 7px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 -4px 0 -2px currentColor;
+}
+@media (max-width: 350px) {
+  #chapters {
+    gap: 0;
+  }
+  #chapters span {
+    padding-left: 8px;
+    font-size: 14px;
+  }
+  #chapters button {
+    width: 42px;
+  }
+}
+
+#chapters button:disabled {
+  opacity: 0.45;
+}
