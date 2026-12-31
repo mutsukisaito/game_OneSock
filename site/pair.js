@@ -96,7 +96,7 @@ export function pairBattle({ rival = 'count', rivalName = 'はくしゃく', tim
   s.update = dt => {
     if (s.fin) { s.fin.update(dt); return; }
     if (s.wall > 0 && (s.wall -= dt) <= 0) el.classList.remove('walled'); if (s.nap > 0 && (s.nap -= dt) <= 0) { el.classList.remove('napping'); hud(); } if (s.zip > 0 && (s.zip -= dt) <= 0) el.classList.remove('dashing');
-    if (s.night > 0 && (s.night -= dt) <= 0) el.classList.remove('night'); night.style.background = `radial-gradient(circle ${z * 1.15}px at ${light.x + L.x}px ${light.y + L.y}px,transparent 60%,#120c26f2 100%)`;
+    if (s.night > 0 && (s.night -= dt) <= 0) el.classList.remove('night'); night.style.background = `radial-gradient(circle ${z * 2}px at ${light.x + L.x}px ${light.y + L.y}px,transparent 55%,#120c26a6 100%)`;
     if (s.keyed) quiz(); tags.forEach((e, i) => { const o = s.keyed && s.on && opts[i + 1]; e.hidden = !o; if (o) e.style.transform = `translate(${o.x - z * .5}px,${o.y - z * .5}px)`; });
     for (const o of list()) { o.age += dt; if (o.glow > 0) o.glow -= dt; place(o); o.c.classList.toggle('next', !!s.keyed && o === opts[0]); }
     if (s.on && !practice && !s.target) { const c = list().filter(o => o !== s.held && o.age > .4), w = c.filter(mate); s.target = pick(w.length && Math.random() < hit ? w : c); }

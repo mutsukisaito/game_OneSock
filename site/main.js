@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { makeWorld, makePost, tex } from './world.js';
 import { buildPark } from './park.js';
 import { buildRoof } from './roof.js';
+import { buildManor } from './manor.js';
 import { last, cleared, setLast, setClear } from './save.js';
 import { sprite, portrait, bust, CAST, loadArt } from './sprites.js';
 import { battle, active } from './battle.js';
@@ -19,7 +20,7 @@ async function boot() {
   await loadArt();
   const renderer = new T.WebGLRenderer({ canvas: $('#view'), antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  let ci = 0, world, scene, solids, lights; const worlds = [], builds = [undefined, buildPark, buildRoof], enter = i => { world = worlds[i] ??= makeWorld(touch, builds[i]); ({ scene, solids } = world); }; enter(0); // 景色は、はじめて入るときに作る
+  let ci = 0, world, scene, solids, lights; const worlds = [], builds = [undefined, buildPark, buildRoof, buildManor], enter = i => { world = worlds[i] ??= makeWorld(touch, builds[i]); ({ scene, solids } = world); }; enter(0); // 景色は、はじめて入るときに作る
   const post = makePost(renderer), cam = new T.PerspectiveCamera(30, 1, .5, 90);
 
   // ---- 画面サイズと画質の自動調整
@@ -47,7 +48,7 @@ async function boot() {
       const w = this.moving ? Math.abs(Math.sin(t * 9 + this.ph)) : 0, br = Math.sin(t * 2.4 + this.ph) * .018, blink = (t + this.ph) % 3.6 < .13;
       this.show(this.back ? 'back' : this.mood !== 'idle' ? this.mood : blink ? 'blink' : 'idle');
       const sq = this.moving ? .94 + w * .1 : 1 + br + Math.min(.14, Math.abs(this.vy) * .02);
-      this.m.scale.set(this.s * (2 - sq) * this.dir, this.s * sq, 1); this.m.position.set(this.x, this.y + w * .32 + .02, this.z);
+      const fly = this.float ? .5 + Math.sin(t * 1.9 + this.ph) * .14 : 0; this.m.scale.set(this.s * (2 - sq) * this.dir, this.s * sq, 1); this.m.position.set(this.x, this.y + (fly || w * .32) + .02, this.z);
       this.m.rotation.set(PITCH, 0, this.spin + (this.moving ? Math.sin(t * 9 + this.ph) * .07 : 0)); this.sh.position.set(this.x, .04, this.z + .05);
     }
     remove() { this.m.removeFromParent(); this.sh.removeFromParent(); actors.splice(actors.indexOf(this), 1); }
@@ -62,7 +63,7 @@ async function boot() {
   const actors = [], add = (...a) => { const n = new Actor(...a); actors.push(n); return n; };
 
   // ---- 状態
-  let hero, party, trail, mode, stage, gate, target, picha, mito, chuta, boss, kakeru, moko, wanda, fuwa, nyan, hashiru, lead, clock = 0, best, mem, camTo, seen, stats, token = 0;
+  let hero, party, trail, mode, stage, gate, target, picha, mito, chuta, boss, kakeru, moko, wanda, fuwa, nyan, hashiru, goro, count, aibo, lead, clock = 0, best, mem, camTo, seen, stats, token = 0;
   const setMode = m => { mode = m; document.body.classList.toggle('scene', m === 'scene'); document.body.classList.toggle('title', m === 'title'); keys.clear(); stick = null; $('#stick').hidden = true; target = goTo = null; hero.moving = 0; };
   const hud = () => {
     $('#party').replaceChildren(...[0, 1, 2].map(i => { const d = document.createElement('div'), a = party[i]; d.className = 'btn4' + (a ? ' on' : ''); if (a) { d.append(portrait(a.id)); d.title = CAST[a.id].name; } return d; }));
@@ -128,6 +129,9 @@ async function boot() {
 
   const match = (boss, lose) => bout(nyan, lose, async (first, ease) => { const { reach, ...d } = MATCH[level().id], base = { ...d, wall: wallOf() }; if (first) return matchBattle({ ...base, reach: 9, practice: boss ? 1 : 3 });
     const id = ['kakeru', 'fuwa'][await ask('だれの ちからを つかう？', ['カケル（さわると とどく）', 'フワ（ねむくする）'])]; return matchBattle({ ...base, reach: reach[boss ? 1 : 0] * ease, power: { id, n: level().id === 'hard' ? 1 : 2, sec: id === 'fuwa' ? 8 : 5 }, guard: guardOf(), boss, moko: party.includes(moko) ? 5 : 0 }); });
+  const pairs = (boss, lose) => bout(count, lose, async (first, ease) => { const { reach, ...d } = PAIR[level().id], base = { ...d, wall: wallOf() }; if (first) return pairBattle({ ...base, reach: 9, practice: boss ? 1 : 3 });
+    const id = ['fuwa', 'goro'][await ask('だれの ちからを つかう？', ['フワ（ねむくする）', 'ゴロウ（ペアを となりに）'])]; music('battle'); return pairBattle({ ...base, reach: reach[boss ? 1 : 0] * ease, power: { id, n: level().id === 'hard' ? 1 : 2, sec: 8 }, guard: guardOf(), zip: has(KAKERU) ? 1 : 0, boss, moko: party.includes(moko) ? 6 : 0, finale: boss && { music: () => music('quiet') } }); });
+  const knock = async (n, x) => { for (let i = 0; i < n; i++) { sfx('knock'); burst(x, 1.6, .2, 3, ['#fff3cf']); await wait(.42); } };
   // 遊ぶ人の指で a を b のそばへ連れていく
   let bringing = null;
   const bring = (a, b) => new Promise(done => { bringing = { a, b, to: null, on: false, done, t: 0 }; document.body.classList.add('bring'); $('#hint').textContent = `${touch ? 'ゆびで ' : ''}${CAST[a.id].name}を はこんで あげよう`; });
@@ -288,6 +292,47 @@ async function boot() {
       hero.hop(6); hero.back = false; await say('shima', '……！ いた！'); hero.back = true; hero.hop(8); await say('shima', 'おーーーい！！', 'happy'); a.dir = -1; await wait(.6); a.dir = 1; await wait(.5); a.dir = -1; a.mood = 'sad'; await wait(2.2); cartStep = dt => { x += 5 * dt; world.roll(5 * dt); put(); }; await wait(2.8); cartStep = null; c.visible = false; a.remove(); hero.back = false; hero.dir = -1; camTo = { x: 59, z: .2, k: 1, y: 0 };
       await say('shima', '……いっちゃった。', 'sad'); await wait(.8); await say('moko', 'シマ……。', 'sad'); await say('shima', 'でも、みえたよ。ぼくの こと、みてた。', 'happy'); await say('fuwa', '……しーっ。ばしゃの おとが、まだ きこえる。おかの うえの、ふるい おやしきだよ。'); hero.dir = 1; music(CH[ci].song); await say('shima', 'いこう。こんどは、ぼくの ばんだ！', 'happy'); return scenes.end();
     },
+    // ---- 第4章
+    async manor() {
+      await wait(.6); await say('moko', 'おばけの おやしき……。く、くらいねえ。', 'sad'); await say('fuwa', 'でも、とけいの おとは やさしいよ。こち、こち。', 'happy'); await say('shima', 'このどこかに、ぼくの かたっぽが いる。いこう！'); setMode('play');
+    },
+    async goro() {
+      setMode('scene'); pose = true; await walk(hero, 13.6, .4); hero.dir = 1; walk(moko, 11.9, .8, 6); walk(fuwa, 10.2, .4, 6); goro.dir = -1; camTo = { x: 15, z: .2, k: 1.05, y: 0 };
+      await say('goro', 'おや、おきゃくさんとは めずらしい。わしは ゴロウ。この やしきに、もう なんねんも おる。'); await say('shima', 'ゴロウさんも、つかまってるの？'); await say('goro', 'ほっほ。ちがう ちがう。かえる ところが ないだけじゃ。', 'happy');
+      await say('goro', 'わしの かたほうは、むかし、とおい たびに でてな。……それきりじゃよ。'); await wait(.6); await say('shima', 'ぼくの かたっぽ、ここに きたはずなんだ。あかと しろの しましま！'); await say('goro', 'ほう、しましま。それなら おくの ほうじゃ。どれ、あんない しよう。');
+      await join(goro); await say('', 'ゴロウの ちから：バトルで どすんと ふみならすと、おなじ がらが となりに ならぶ。'); camTo = null; pose = false; trail.length = 0; stage = 1; setMode('play');
+    },
+    async count() {
+      setMode('scene'); pose = true; await walk(hero, 25.8, .4); hero.dir = 1; walk(moko, 24.1, .8, 6); walk(fuwa, 22.4, .4, 6); walk(goro, 20.8, .9, 6); count.dir = -1; count.hop(5); camTo = { x: 27.2, z: .2, k: 1.05, y: 0 };
+      await say('count', 'ようこそ、わたしの コレクションへ。どの こも、せかいに ひとつきり。うつくしいだろう？'); await say('shima', 'しましまの くつしたを かえして！'); await say('count', 'かえす？ ……ふむ。きみも、ひとりぼっちの かたっぽ なのだね。');
+      await say('count', 'ここに いれば、もう さびしくない。きみの ばしょも あけて あるよ。', 'happy'); await say('shima', 'ぼくは、ひとりぼっちじゃない！'); await say('', 'つくえの かたっぽを、おなじ がらの かたっぽに かさねて、ペアを つくろう！');
+      await pairs(false, 'ほら、ここに いる ほうが いい。'); await say('count', 'ペア……。そんなに いい ものかね。', 'sad'); await wait(.5); burst(count.x, 1.8, count.z, 20, ['#d9c4ff', '#ffffff']); count.x = 54; count.z = -.6; await say('goro', 'はくしゃくは、わるい やつでは ないんじゃ。……ただ、な。'); camTo = null; pose = false; trail.length = 0; gate = 37.4; stage = 2; setMode('play');
+    },
+    // かべごしの2人。遊ぶ人にだけ、両方が見える
+    async voice() {
+      setMode('scene'); pose = true; aibo = add('aibo', 42.4, .4); aibo.dir = -1; walk(moko, 34.9, .8, 6); walk(fuwa, 33.2, .4, 6); walk(goro, 31.6, .9, 6); await walk(hero, 36.9, .4); hero.dir = 1; camTo = { x: 39, z: .2, k: port ? 1.15 : .95, y: 0 };
+      await say('shima', 'いきどまりだ……。', 'sad'); music('quiet'); await wait(1.2); await walk(aibo, 40.6, .4, 2.4); aibo.dir = -1; await knock(3, 39.6); await wait(.5); await say('shima', '……いまの、なに？'); await say('moko', 'かべの むこうに、だれか いる！'); await knock(3, 39.6);
+      for (;;) { const n = [2, 3][await ask('おなじ かずだけ、かべを たたこう。', ['トン トン', 'トン トン トン'])]; hero.dir = 1; await knock(n, 38.4); await wait(.7); if (n === 3) break; await say('fuwa', 'もう いちど、きいてみて。……ほら。'); await knock(3, 39.6); }
+      aibo.mood = 'happy'; aibo.hop(7); await knock(3, 39.6); await say('aibo', '……シマ？'); await wait(.6); hero.hop(8); await say('shima', 'シマ！！', 'happy'); await wait(.5);
+      count.x = 43.4; count.z = -.4; count.dir = -1; burst(43.4, 1.8, 0, 16, ['#d9c4ff', '#ffffff']); await wait(.7); aibo.mood = 'sad'; await say('count', 'だめだよ。そとは さむいし、また はぐれて しまう。', 'sad'); await say('aibo', 'シマ、おくの ひろまだ！', 'sad'); burst(42, 1.8, 0, 30, ['#d9c4ff', '#ffffff']); aibo.x = 53.9; aibo.z = -2; aibo.dir = -1; count.x = 52; count.z = -.4; await wait(.9);
+      await say('goro', 'シマよ。この かべは、うごくんじゃ。ふるい くつは、ふるい みちを しっておる。'); await walk(goro, 35.4, 1.4, 5); goro.dir = 1; goro.hop(8); await wait(.65); sfx('stomp'); const w = world.slide; let v = 0; cartStep = dt => { v += dt * 3; w.position.z -= v * dt; }; await wait(2.3); cartStep = null; w.visible = false;
+      await say('shima', 'ありがとう、ゴロウさん！ いこう！'); music('manor'); camTo = null; pose = false; trail.length = 0; gate = 51; stage = 3; setMode('play');
+    },
+    async hall() {
+      setMode('scene'); pose = true; walk(moko, 47.1, .9, 6); walk(fuwa, 45.4, .4, 6); walk(goro, 43.8, .9, 6); await walk(hero, 48.9, .4); hero.dir = 1; count.dir = -1; camTo = { x: 50.9, z: -.2, k: port ? 1.15 : 1.05, y: 0 };
+      await say('aibo', 'シマ！', 'happy'); hero.hop(7); await say('count', 'どうして、いこうと するんだい。ここには、こんなに なかまが いるのに。', 'sad'); await wait(.6);
+      await say('count', 'わたしは オバケ。はじめから ひとりで、ペアの あいても いない。', 'sad'); await say('count', 'だから、ひとりぼっちを あつめた。ひとりぼっちが たくさん いれば、さびしくないと おもって。', 'sad'); await wait(.7); await say('shima', '……それでも、ぼくは むかえに きたんだ。');
+      await say('', 'はくしゃくの「まっくら」に きをつけて！ くらく なったら、ゆびの ちかくが あかるく なるよ。{水|みず}の かべか、フワの おひるねで ふせげる。');
+      await pairs(true, 'いかないで おくれ……。'); music('quiet'); count.x = 55.6; count.z = -.2; count.dir = -1; aibo.x = 51.8; aibo.z = .2; aibo.dir = -1; hero.x = 50; hero.z = .2; hero.dir = 1; camTo = { x: port ? 52.5 : 52.2, z: .2, k: port ? 1.25 : .9, y: 0 }; aibo.mood = hero.mood = 'happy'; await wait(1.2);
+      await say('aibo', 'ばしゃから、きみが みえたよ。ちいさく てを ふってた。', 'happy'); await say('shima', 'て、ないけどね。', 'happy'); await wait(.5); await say('aibo', 'うん。でも、みえたんだ。', 'happy'); aibo.dir = 1; hero.mood = 'idle'; await wait(.8);
+      await say('count', '……いいものだね。ペアって。', 'sad'); await wait(.6); await walk(goro, 54.1, .4, 3); goro.dir = 1; await say('goro', 'どれ。わしも かたほう、おまえさんも かたほう。くつと オバケで、ペアに ならんか。'); await wait(.9); count.dir = -1; await say('count', '……くつと、オバケで？'); await say('goro', 'おそろいで なくても、ペアは ペアじゃ。', 'happy'); await wait(.5);
+      goro.hop(6); count.hop(6); await say('count', '……ふふ。ふふふ。へんな ペアだ。', 'happy'); burst(54.9, 2, .3, 30, ['#d9c4ff', '#ffcf8a', '#ffffff']); sfx('meet'); await wait(.8); await say('count', 'きめた。この こたちの あいてを、ふたりで さがしに いくよ。', 'happy');
+      party.splice(party.indexOf(goro), 1); party.unshift(aibo); hud(); sfx('join'); await say('', 'もう ひとりの シマが いっしょに あるく ことに なった！'); await say('goro', 'きをつけてな。バルコニーから、いえの あかりが みえるはずじゃ。', 'happy'); aibo.mood = hero.mood = 'idle'; camTo = null; pose = false; trail.length = 0; gate = 68; stage = 4; setMode('play');
+    },
+    async window() {
+      setMode('scene'); pose = true; await walk(hero, 65.2, -1.6, 4); await walk(aibo, 67, -1.6, 4); walk(moko, 63.3, -.9, 5); walk(fuwa, 61.6, -.6, 5); hero.back = aibo.back = true; hero.dir = aibo.dir = 1; camTo = { x: 65.8, z: -2.4, k: port ? 1.05 : .9, y: .6 }; await wait(2.6);
+      hero.back = false; hero.dir = 1; await say('shima', '……あの まどの あかり。'); aibo.back = false; aibo.dir = -1; await say('aibo', 'うん。ぼくたちの いえだ。', 'happy'); await wait(.8); await say('shima', 'かえろう。ふたりで。', 'happy'); await wait(.4); return scenes.end();
+    },
     async end() {
       const c = CH[ci]; setMode('scene'); setClear(ci); if (CH[ci + 1]) setLast(ci + 1); walk(hero, hero.x + 2.4, .3); await wait(.5); await fade(1); $('#end h2').textContent = `だい${ci + 1}しょう クリア！`; $('#endmsg').textContent = c.msg; $('#next').hidden = !CH[ci + 1]; $('#endpic').replaceChildren(...['shima', ...party.map(a => a.id)].map(k => portrait(k, 'happy')));
       $('#stats').replaceChildren(...[['むずかしさ', level().name], ['しわけた かず', stats.items + 'こ'], ['さいこう れんぞく', stats.best + 'かい'], ['しらべた もの', `${seen.size} / ${c.spots.length}`]].flatMap(([a, b]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; return [x, y]; })); $('#end').hidden = false; sfx('win');
@@ -328,6 +373,15 @@ async function boot() {
       { x: 8.6, z: -3.3, n: 'cock', go: async () => { await say('shima', 'やねの うえの、かざみどり。くるくる まわって、いちばん とおくを みてる。'); await say('shima', 'ねえ、ぼくの かたっぽ、みえる？'); } },
       { x: 20.6, z: -2.9, n: 'chimney', go: async () => { await say('shima', 'パンやさんの えんとつだ。いい におい！', 'happy'); if (stage < 4) { await say('shima', '……あれ？ うしろに、だれか いた ような。'); if (party.includes(kakeru)) await say('kakeru', 'シマー！ おいてくぞー！'); } else if (stage > 4) await say('shima', 'ここで、ずっと まってたんだね。'); } },
       { x: 40.4, z: -3.6, n: 'scope', go: async () => { await say('shima', 'ぼうえんきょうだ。……とおくに、あかりの ついた まどが ひとつ。'); await say('shima', 'まどべに、くつしたが ひとつも ない せんたくばさみが、ふたつ ならんでる。'); } },
+    ],
+  }, {
+    name: 'はくしゃくの おやしき', song: 'manor', msg: 'つづきは さいごの しょう「しょうねんの いえ」へ。', intro: 'manor', on: [[0, 12.4, 'goro'], [1, 24.6, 'count'], [2, 36, 'voice'], [3, 47.6, 'hall'], [4, 63.6, 'window']],
+    cast() { gate = 27; moko = add('moko', -1.8, .8); fuwa = add('fuwa', -3.4, .5); party = [moko, fuwa]; mem = [PICHA, MITO, KAKERU]; goro = add('goro', 16.4, .3, 2.2); goro.dir = -1; count = add('count', 28.6, -.2, 3.4); count.dir = -1; count.float = true; kakeru = picha = mito = aibo = null; world.slide.visible = true; world.slide.position.z = -1.3; },
+    chats: () => [stage >= 4 && { x: count.x, z: count.z, h: 3.4, talk: 1, go: () => say('count', 'まずは、この みずたまの こから はじめよう。あいては、どこに いるのかな。', 'happy') }, stage >= 4 && { x: goro.x, z: goro.z, h: 2.2, talk: 1, go: () => say('goro', 'わしの かたほうも、どこかで だれかと ペアに なって おるかも しれんのう。', 'happy') }],
+    spots: [
+      { x: 9.8, z: -3.8, n: 'portrait', go: async () => { await say('shima', 'はくしゃくの えだ。……となりが、ひとりぶん あいてる。'); } },
+      { x: 20.4, z: -3.8, n: 'case', go: async () => { await say('shima', 'ガラスの なかの かたっぽ。ほこり ひとつ ついてない。'); if (party.includes(goro)) await say('goro', 'まいばん、はくしゃくが ひとりずつ みがいて おるんじゃ。「おやすみ」と いいながらな。'); } },
+      { x: 58.8, z: -3.8, n: 'chairs', go: async () => { await say('shima', 'おおきな いすが、ふたつ。かたほうだけ、ぴかぴかの まま。'); if (stage > 3) await say('aibo', 'もう、ゴロウさんが すわれるね。', 'happy'); } },
     ],
   }];
   let act = null, goTo = null, pose = false; // pose = 仲間が並んでいる間は、ついて歩かない
@@ -389,20 +443,8 @@ async function boot() {
   title(Math.min(last(), CH.length - 1)); requestAnimationFrame(t => { prev = t; frame(t); });
   const b = $('#play'); b.disabled = false; b.textContent = 'たびに でる'; b.onclick = () => { audioOn(); sfx('join'); b.blur(); $('#start').hidden = true; begin(); };
   $('#levels').replaceChildren(...LEVELS.map((l, i) => { const e = document.createElement('button'); e.type = 'button'; e.role = 'radio'; e.textContent = l.name; e.onclick = () => { setLevel(i); showLevel(); audioOn(); sfx('tap'); }; return e; })); showLevel();
-  // 第4章ができるまでの、伯爵戦のためしあそび
-  const trial = async boss => {
-    audioOn(); sfx('join'); $('#start').hidden = true; setMode('scene'); $('#hud').hidden = true; const home = ci; music('battle'); actors.forEach(a => { a.m.visible = a.sh.visible = false; }); camTo = { x: 6, z: 0, k: .9, y: port ? -3.2 : -1.4 };
-    for (let n = 0, losses = 0; ; n++) {
-      const id = ['fuwa', 'goro'][await ask('だれの ちからを つかう？', ['フワ（ねむくする）', 'ゴロウ（ペアを となりに）'])], d = PAIR[level().id], o = { ...d, wall: { n: 1, sec: 2.5 }, power: { id, n: level().id === 'hard' ? 1 : 2, sec: 8 } };
-      if (!n) await pairBattle({ ...o, reach: 9, practice: 3 }); music('battle');
-      const r = await pairBattle({ ...o, reach: d.reach[boss ? 1 : 0] * level().ease ** losses, guard: 1, zip: 1, boss, moko: 6, finale: boss && { music: () => music('quiet') } }); losses = r.win ? 0 : losses + 1;
-      if (await ask(`${r.win ? 'かち！' : r.me === r.them ? 'ひきわけ' : 'まけ……'}　シマ ${r.me} たい はくしゃく ${r.them}`, ['もういちど', 'スタートに もどる']) === 1) break;
-    }
-    $('#hud').hidden = false; music(CH[home].song); title(home);
-  };
-  document.querySelectorAll('#trial button').forEach((e, i) => { e.onclick = () => { e.blur(); trial(i === 1); }; });
   $('#again').onclick = () => { $('#end').hidden = true; title(ci); fade(0); };
   $('#next').onclick = () => { sfx('join'); $('#end').hidden = true; reset(ci + 1); cp.set(0, 0, 0); begin(); fade(0); };
-  window.katappo = { get s() { return { x: hero.x, z: hero.z, mode, ci, stage, party: party.map(a => a.id), mem: mem.map(m => m.name), q, clock, talk: !$('#talk').hidden, line: $('#line').textContent, act: !!act, bring: bringing && { a: toScreen(bringing.a.x, 1, bringing.a.z), b: toScreen(bringing.b.x, 1, bringing.b.z) } }; }, skip4(n = 4) { stage = n; lead = null; party = [kakeru, moko, fuwa]; hud(); hero.x = 47.6; gate = 50; trail.length = 0; mode === 'play' || setMode('play'); }, warp(x, z = 0) { hero.x = x; hero.z = z; }, active, actors, at: i => { const a = things().at(i); return toScreen(a.x, a.talk ? a.h * .5 : 1.7, a.z); }, quality(n) { q = n; size(); frames = ft = -1e9; } };
+  window.katappo = { get s() { return { x: hero.x, z: hero.z, mode, ci, stage, party: party.map(a => a.id), mem: mem.map(m => m.name), q, clock, talk: !$('#talk').hidden, line: $('#line').textContent, act: !!act, bring: bringing && { a: toScreen(bringing.a.x, 1, bringing.a.z), b: toScreen(bringing.b.x, 1, bringing.b.z) } }; }, skip4(n = 4) { stage = n; lead = null; party = ci === 3 ? [moko, fuwa, goro] : [kakeru, moko, fuwa]; hud(); hero.x = 47.6; gate = ci === 3 ? [27, 27, 37.4, 51, 68][n] : 50; if (ci === 3 && n > 2) { world.slide.visible = false; aibo ||= add('aibo', 53.9, -2); count.x = 52; } trail.length = 0; mode === 'play' || setMode('play'); }, warp(x, z = 0) { hero.x = x; hero.z = z; }, active, actors, at: i => { const a = things().at(i); return toScreen(a.x, a.talk ? a.h * .5 : 1.7, a.z); }, quality(n) { q = n; size(); frames = ft = -1e9; } };
 }
 boot().catch(e => { console.error(e); const b = $('#play'); b.textContent = 'ひょうじ できませんでした'; $('#start small').textContent = 'この きかいでは 3Dの えが うごかないみたい。べつの ブラウザで ためしてね。'; });
