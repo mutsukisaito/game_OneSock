@@ -8,10 +8,12 @@ const same = (a, b) => a.k === b.k && a.i === b.i;
 
 // reach: 敵が1つ取るまでの秒数／count: 机にならぶ数／pairs: いつも用意しておく組の数／like: まぎらわしいものの割合
 // every, dark: 「まっくら」の間隔と、続く秒数／hit: 敵が、そろう組をねらう割合／keep: 先に取られたとき敵の勢いが残る割合
+// coop: 負けのない「みんなで」。{goal: そろえる組の数, steps:[{at, id, text, act}], last:{a:[種類,番号], b:[種類,番号]}}
 // power: {id:'fuwa'|'goro', n, sec}／zip: カケルのボタン（4れんぞくで1回、さわるだけで そろう）／finale: 勝ったあと、さいごの1組をそろえる
-export function pairBattle({ rival = 'count', rivalName = 'はくしゃく', time = 45, reach = 3, count = 9, pairs = 3, like = .35, every = 11, dark = 4, hit = .5, keep = .4, wall = null, power = null, guard = 0, moko = 0, zip = 0, boss = false, practice = 0, finale = false }) {
+export function pairBattle({ rival = 'count', rivalName = 'はくしゃく', time = 45, reach = 3, count = 9, pairs = 3, like = .35, every = 11, dark = 4, hit = .5, keep = .4, wall = null, power = null, guard = 0, moko = 0, zip = 0, boss = false, practice = 0, finale = false, coop = null }) {
+  if (coop) rival = coop.steps[0].id;
   const el = $('#battle'), lane = $('.lane'), arm = $('#arm'), wb = $('#wall'), db = $('#dash');
-  el.hidden = false; el.className = 'ready dig pair' + (practice ? ' practice' : ''); document.body.classList.add('fighting');
+  el.hidden = false; el.className = 'ready dig pair' + (practice ? ' practice' : '') + (coop ? ' coop' : ''); document.body.classList.add('fighting');
   const night = document.createElement('div'); night.id = 'night'; lane.append(night);
   const mood = (id, m) => $(id === 'shima' ? '#you' : '#riv').replaceChildren(portrait(id, m));
   let moodT = 0; const calmDown = () => { clearTimeout(moodT); moodT = setTimeout(() => { mood('shima', 'back'); mood(rival, 'idle'); }, 520); };
@@ -48,7 +50,7 @@ export function pairBattle({ rival = 'count', rivalName = 'はくしゃく', tim
 
   const hud = () => {
     $('#me').textContent = s.me; $('#them').textContent = s.them; $('#clock').textContent = practice ? 'れんしゅう' : Math.ceil(s.t); $('#clock').classList.toggle('hurry', !practice && s.t < 6);
-    $('#tug i').style.width = 50 + clamp((s.me - s.them) * 5, -46, 46) + '%'; $('#shield').hidden = !s.guard; $('#shield').textContent = 'ミトの まもり ' + '●'.repeat(s.guard);
+    $('#tug i').style.width = 50 + clamp((s.me - s.them) * 5, -46, 46) + '%'; if (coop) { $('#clock').textContent = s.me < coop.goal ? `あと ${coop.goal - s.me}くみ` : 'できた！'; $('#tug i').style.width = s.me / coop.goal * 100 + '%'; } $('#shield').hidden = !s.guard; $('#shield').textContent = 'ミトの まもり ' + '●'.repeat(s.guard);
     const pips = (n, all) => '●'.repeat(n) + '○'.repeat(Math.max(0, all - n));
     if (wall) { $('#pips').textContent = pips(s.walls, wall.n); wb.disabled = !s.on || !s.walls || s.wall > 0 || !!practice; wb.setAttribute('aria-label', `みずの かべ。あと ${s.walls}かい`); }
     if (power) { $('#dpips').textContent = pips(s.dashes, power.n); db.disabled = !s.on || !s.dashes || s.nap > 0 || !!practice; db.setAttribute('aria-label', `${power.id === 'fuwa' ? 'フワの おひるね' : 'ゴロウの どすん'}。あと ${s.dashes}かい`); }
@@ -58,16 +60,17 @@ export function pairBattle({ rival = 'count', rivalName = 'はくしゃく', tim
     if (s.target === o || s.target === m) s.p *= keep; const x = m.x, y = m.y, side = o.x <= m.x ? -1 : 1; o.y = m.y; const a = ghost(o), b = ghost(m), dx = m.x - o.x; drop(o); drop(m);
     a.animate([{ translate: '0 0' }, { translate: `${dx + side * z * .3}px 0`, offset: .35 }, { translate: `${dx + side * z * .24}px -14px`, offset: .7 }, { translate: `${dx + side * z * .2}px -40px`, opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => a.remove();
     b.animate([{ translate: '0 0' }, { translate: `${-side * z * .3}px 0`, offset: .35 }, { translate: `${-side * z * .24}px -14px`, offset: .7 }, { translate: `${-side * z * .2}px -40px`, opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => b.remove();
-    hearts(x, y); mood('shima', 'happy'); mood(rival, practice ? 'happy' : 'sad'); calmDown(); fill();
+    hearts(x, y); mood('shima', 'happy'); mood(rival, practice || coop ? 'happy' : 'sad'); calmDown(); fill();
     if (practice) { sfx('ok'); if (--s.left > 0) say('そろった！', 'good'); else { say('ばっちり！', 'good'); s.on = false; s.finish(); } return; }
     s.me++; s.combo++; s.best = Math.max(s.best, s.combo);
+    if (coop) { hud(); sfx('ok'); if (s.me >= coop.goal) { s.on = false; s.finish(); return; } const st = coop.steps.find(q => q.at === s.me); if (st) help(st); return; }
     if (s.zips && s.combo >= ZIP.need && !(s.zip > 0)) { s.zips--; s.zip = ZIP.sec; el.classList.add('dashing'); sfx('dash'); say('カケルの ボタン！\nさわるだけで そろう', 'good mini'); }
     else if (s.combo % 5 === 0) { s.me++; sfx('combo'); say(s.combo + 'れんぞく！ ＋1', 'good'); } else sfx('ok'); hud();
   };
   const tryJoin = (o, m) => {
     if (!s.on || s.lock > 0) return; if (same(o, m)) { join(o, m); return; }
     for (const q of [o, m]) { q.c.classList.remove('shake'); void q.c.offsetWidth; q.c.classList.add('shake'); }
-    if (practice) { s.lock = .3; sfx('ng'); say('おなじ がらを さがそう', 'bad'); const t = mate(o); if (t) t.glow = 2; return; }
+    if (practice || coop) { s.lock = .3; sfx('ng'); say('おなじ がらを さがそう', 'bad'); const t = mate(o); if (t) t.glow = 2; return; }
     if (s.guard) { s.guard--; s.lock = .15; sfx('guard'); say('ミトが まもった！', 'good'); hud(); return; }
     s.combo = 0; s.miss++; s.lock = .6; sfx('ng'); say('ちがう かたっぽ！', 'bad');
   };
@@ -77,10 +80,13 @@ export function pairBattle({ rival = 'count', rivalName = 'はくしゃく', tim
   s.useDash = () => {
     if (!s.on || practice || !s.dashes || s.nap > 0) return; s.dashes--;
     if (power.id === 'fuwa') { s.nap = power.sec; sfx('sleep'); say('フワ〜 ねむくなあれ', 'good'); el.classList.add('napping'); }
-    else { // ゴロウ：どすんと ふみならすと、同じ柄どうしが となりに ならぶ
-      sfx('stomp'); say('ゴロウの どすん！', 'good'); el.classList.remove('gust'); void el.offsetWidth; el.classList.add('gust'); s.p = 0; s.held = null; const seen = new Set(), line = []; for (const o of list()) { if (seen.has(o)) continue; const m = mate(o); if (m && !seen.has(m)) { seen.add(o).add(m); line.push([o, m]); } } const rest = list().filter(o => !seen.has(o)); s.spots.forEach(p => { p.o = null; });
+    else lineUp('ゴロウの どすん！'); hud(); };
+  const lineUp = t => { { // ゴロウ：どすんと ふみならすと、同じ柄どうしが となりに ならぶ
+      sfx('stomp'); say(t, 'good mini'); el.classList.remove('gust'); void el.offsetWidth; el.classList.add('gust'); s.p = 0; s.held = null; const seen = new Set(), line = []; for (const o of list()) { if (seen.has(o)) continue; const m = mate(o); if (m && !seen.has(m)) { seen.add(o).add(m); line.push([o, m]); } } const rest = list().filter(o => !seen.has(o)); s.spots.forEach(p => { p.o = null; });
       const put = (o, i) => { s.spots[i].o = o; o.spot = s.spots[i]; o.age = 0; }, free = i => s.spots[i] && !s.spots[i].o; let i = 0; for (const [a, b] of line) { while (i < s.spots.length && !(free(i) && free(i + 1) && i % cols < cols - 1)) i++; if (i < s.spots.length) { put(a, i); put(b, i + 1); i += 2; } else rest.push(a, b); } rest.forEach(o => put(o, s.spots.findIndex(p => !p.o)));
-    } hud(); };
+    } };
+  // みんなで：旅で出会った みんなが、順番に 手伝いに来る
+  const help = st => { rival = st.id; mood(rival, 'happy'); if (!calm) $('#riv').animate([{ translate: '0 -60px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 380, easing: 'ease-out' }); if (st.act === 'line') lineUp(st.text); else { say(st.text, 'good mini'); sfx('join'); if (st.act === 'zip') { s.zip = 5; el.classList.add('dashing'); } else list().filter(mate).forEach(o => { o.glow = 3.5; }); } };
 
   // ---- 指の動き：さわったものを、相手のところまで はこぶ
   const at = (x, y, not, r) => list().filter(o => o !== not).map(o => [Math.hypot(o.hx - x, o.hy - y), o]).filter(a => a[0] < z * r).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
@@ -99,13 +105,13 @@ export function pairBattle({ rival = 'count', rivalName = 'はくしゃく', tim
     if (s.night > 0 && (s.night -= dt) <= 0) el.classList.remove('night'); night.style.background = `radial-gradient(circle ${z * 2}px at ${light.x + L.x}px ${light.y + L.y}px,transparent 55%,#120c26a6 100%)`;
     if (s.keyed) quiz(); tags.forEach((e, i) => { const o = s.keyed && s.on && opts[i + 1]; e.hidden = !o; if (o) e.style.transform = `translate(${o.x - z * .5}px,${o.y - z * .5}px)`; });
     for (const o of list()) { o.age += dt; if (o.glow > 0) o.glow -= dt; place(o); o.c.classList.toggle('next', !!s.keyed && o === opts[0]); }
-    if (s.on && !practice && !s.target) { const c = list().filter(o => o !== s.held && o.age > .4), w = c.filter(mate); s.target = pick(w.length && Math.random() < hit ? w : c); }
+    if (s.on && !practice && !coop && !s.target) { const c = list().filter(o => o !== s.held && o.age > .4), w = c.filter(mate); s.target = pick(w.length && Math.random() < hit ? w : c); }
     const t = s.target, top = u * -6, dx = t ? t.hx - L.w / 2 : 0, dy = (t ? t.hy : L.h * .4) - z * .1 - top, blocked = s.wall > 0, nap = s.nap > 0;
     const want = !t || practice ? 0 : s.warn ? .05 : blocked ? .06 + Math.abs(Math.sin(s.wall * 7)) * .04 : clamp((s.p - .12) / .88, 0, 1);
     s.arm += (want - s.arm) * Math.min(1, dt * (want < s.arm ? 11 : 24)); s.ang += ((t ? Math.atan2(dx, dy) : 0) - s.ang) * Math.min(1, dt * 9);
     arm.style.height = 14 + s.arm * Math.max(20, Math.hypot(dx, dy) - 14 - u * 8) + 'px'; arm.style.transform = `rotate(${-s.ang}rad)`; arm.classList.toggle('near', s.arm > .62);
     if (!s.on) return; s.lock -= dt; fill(); if (practice) return;
-    s.el += dt; s.t = Math.max(0, time - s.el);
+    s.el += dt; if (!coop) s.t = Math.max(0, time - s.el);
     if (moko && (s.glow -= dt) <= 0) { const o = pick(list().filter(o => o !== s.held && mate(o) && mate(o) !== s.held)); if (o) { o.glow = mate(o).glow = 2; s.glow = s.night > 0 ? moko * .5 : moko; sfx('glow'); } }
     if (boss) { const go = DARK.first + s.nights * every, w = !nap && s.el >= go - DARK.warn && s.el < go; if (w && !s.warn) { sfx('warn'); say('まっくら くるぞ！', 'bad'); } s.warn = w; el.classList.toggle('warn', w);
       if (s.el >= go) { s.nights++; s.p = 0; if (nap) say('ぐう……ぐう……', 'good'); else if (blocked) { say('かべで ふせいだ！', 'good'); sfx('guard'); } else { s.night = dark; s.glow = Math.min(s.glow, .8); el.classList.add('night'); sfx('turn'); say('ゆびで てらそう', 'good mini'); } } }
@@ -114,25 +120,27 @@ export function pairBattle({ rival = 'count', rivalName = 'はくしゃく', tim
   };
 
   // ---- さいごの ひとくみ：シマと 相棒を、指で くっつける（負けはない）
-  const lastPair = () => new Promise(done => {
-    list().forEach(drop); el.classList.add('fin'); arm.style.height = '0px'; const w = Math.min(L.w * .42, L.h * .5), mk = (id, x, y, d) => { const c = copy(portrait(id, id === 'shima' ? 'happy' : 'idle'), 'it two'); c.style.width = w + 'px'; lane.append(c); return { id, c, x, y, d }; };
+  const lastPair = (o = null) => new Promise(done => {
+    list().forEach(drop); el.classList.add('fin'); arm.style.height = '0px'; const w = Math.min(L.w * .42, L.h * .5), mk = (id, x, y, d) => { const c = copy(o ? item(...o[id === 'shima' ? 'a' : 'b']) : portrait(id, id === 'shima' ? 'happy' : 'idle'), 'it two'); c.style.width = w + 'px'; lane.append(c); return { id, c, x, y, d }; };
     const a = mk('shima', L.w * .22, L.h * .78, 1), b = mk('aibo', L.w * .78, L.h * .4, -1), draw = q => { q.c.style.scale = q.d < 0 ? '-1 1' : ''; q.c.style.transform = `translate3d(${Math.round((q.x - w / 2) * q.d)}px,${Math.round(q.y - w / 2)}px,0)`; }; let h = null, t = 0, end = false; music?.();
-    const near = () => { if (end || Math.hypot(a.x - b.x, a.y - b.y) > w * .7) return; end = true; h = null; const mx = clamp((a.x + b.x) / 2, w, L.w - w), my = Math.max(L.h * .5, (a.y + b.y) / 2); a.to = [mx - w * .32, my]; b.to = [mx + w * .32, my]; for (const [q, id] of [[a, 'shima'], [b, 'aibo']]) q.c.getContext('2d').clearRect(0, 0, 999, 999), q.c.getContext('2d').drawImage(portrait(id, 'happy'), 0, 0); a.d = 1; b.d = -1; sfx('meet'); hearts(mx, my); setTimeout(() => hearts(mx, my - 10), 500); setTimeout(() => hearts(mx, my), 1000); say('シマシマ！', 'good big'); setTimeout(() => { a.c.remove(); b.c.remove(); done(); }, 2600); };
+    const near = () => { if (end || Math.hypot(a.x - b.x, a.y - b.y) > w * .7) return; end = true; h = null; const mx = clamp((a.x + b.x) / 2, w, L.w - w), my = Math.max(L.h * .5, (a.y + b.y) / 2); a.to = [mx - w * .32, my]; b.to = [mx + w * .32, my]; if (!o) for (const [q, id] of [[a, 'shima'], [b, 'aibo']]) q.c.getContext('2d').clearRect(0, 0, 999, 999), q.c.getContext('2d').drawImage(portrait(id, 'happy'), 0, 0); a.d = 1; b.d = -1; sfx('meet'); hearts(mx, my); setTimeout(() => hearts(mx, my - 10), 500); setTimeout(() => hearts(mx, my), 1000); say(o ? 'ちがっても ペア！' : 'シマシマ！', o ? 'good mini' : 'good big', !!o); setTimeout(() => { a.c.remove(); b.c.remove(); done(); }, 2600); };
     s.fin = { grab(x, y) { if (end) return false; h = [a, b].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (Math.hypot(h.x - x, h.y - y) > w * .8) h = null; else sfx('tap'); return true; }, move(x, y) { if (h && !end) { h.x = clamp(x, w * .3, L.w - w * .3); h.y = clamp(y, w * .3, L.h - w * .3); near(); } }, up() { h = null; }, key() { a.x += (b.x - a.x) * .3; a.y += (b.y - a.y) * .3; near(); },
       update(dt) { t += dt; for (const q of [a, b]) if (q.to) { q.x += (q.to[0] - q.x) * Math.min(1, dt * 7); q.y += (q.to[1] - q.y) * Math.min(1, dt * 7); } draw(a); draw(b); if (!end) { const k = Math.round(Math.sin(t * 3) * 3); a.c.style.translate = `0 ${k}px`; b.c.style.translate = `0 ${-k}px`; } } };
-    draw(a); draw(b); say('さいごの ひとくみ', 'good mini', true);
+    draw(a); draw(b); say(o ? 'あいての いない ふたつ。\n……くっつけて みる？' : 'さいごの ひとくみ', 'good mini', true);
   });
   const music = finale?.music;
 
   hud(); measure(); fill(); list().forEach(o => { o.c.style.visibility = 'hidden'; });
   return new Promise(async done => {
     s.finish = async () => {
-      clearTimeout(moodT); const win = s.me > s.them; if (s.held) { s.held.c.classList.remove('held'); s.held = null; } list().forEach(q => q.c.classList.remove('aim', 'next')); tags.forEach(e => { e.hidden = true; }); s.night = 0; el.classList.remove('warn', 'dashing', 'napping', 'walled', 'night', 'gust'); wb.disabled = db.disabled = true;
+      clearTimeout(moodT); const win = coop || s.me > s.them; if (s.held) { s.held.c.classList.remove('held'); s.held = null; } list().forEach(q => q.c.classList.remove('aim', 'next')); tags.forEach(e => { e.hidden = true; }); s.night = 0; el.classList.remove('warn', 'dashing', 'napping', 'walled', 'night', 'gust'); wb.disabled = db.disabled = true;
       if (practice) { await pause(900); say('れんしゅう おわり！', 'good'); sfx('join'); await pause(1200); }
+      else if (coop) { sfx('win'); say('みんな そろった！', 'good mini'); await pause(1700); await lastPair(coop.last); }
       else { if (win && finale) { say('そこまで！', 'num mini'); mood(rival, 'sad'); await pause(1300); await lastPair(); } sfx(win ? 'win' : 'lose'); mood('shima', win ? 'happy' : 'sad'); mood(rival, win ? 'sad' : 'happy'); say(win ? 'かち！' : s.me === s.them ? 'ひきわけ！' : 'もう ちょっと！', win ? 'good big' : 'bad big'); await pause(1900); }
       removeEventListener('resize', measure); list().forEach(drop); night.remove(); tags.forEach(e => e.remove()); el.querySelectorAll('.heart,.fly').forEach(l => l.remove()); el.hidden = true; el.className = ''; db.hidden = true; document.body.classList.remove('fighting'); if (active() === s) setActive(null); done({ win, me: s.me, them: s.them, best: s.best, miss: s.miss });
     };
     if (practice) { say('おなじ かたっぽに\nかさねて そろえよう！', 'num mini'); await pause(2000); }
+    else if (coop) { say('みんなで そろえよう！', 'num mini'); sfx('go'); await pause(1500); help(coop.steps[0]); }
     else { say('よーい…', 'num'); await pause(1000); for (const n of ['3', '2', '1']) { say(n, 'num'); sfx('count'); await pause(700); } say('ドン！', 'num'); sfx('go'); }
     el.classList.remove('ready'); measure(); list().forEach(o => { o.c.style.visibility = ''; }); s.on = true; hud();
   });

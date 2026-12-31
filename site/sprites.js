@@ -133,7 +133,7 @@ export const CAST = {
   aibo: { name: 'シマ', color: '#c06a00' }, ton: { name: 'トン', color: '#1257b8' },
   chuta: { name: 'チュウタ', color: '#3a55b0', make: m => paint(mouse(0), m && mouseFace(m, 0)) },
   kakeru: { name: 'カケル', color: '#c04a00' }, hashiru: { name: 'ハシル', color: '#c04a00' }, moko: { name: 'モコ', color: '#6b2fb3' }, fuwa: { name: 'フワ', color: '#c0246c' }, wanda: { name: 'ワンダ', color: '#a85a00' }, nyan: { name: 'ニャンゴロー', color: '#b8351f' },
-  goro: { name: 'ゴロウ', color: '#8a4a14' }, count: { name: 'はくしゃく', color: '#7a1fc0' },
+  fuka: { name: 'フカ', color: '#6b2fb3' }, powa: { name: 'ポワ', color: '#c0246c' }, goro: { name: 'ゴロウ', color: '#8a4a14' }, count: { name: 'はくしゃく', color: '#7a1fc0' },
   oyabun: { name: 'おやぶん', color: '#6a35ad', make: m => paint(mouse(1), m && mouseFace(m, 1)) },
 };
 
@@ -182,7 +182,7 @@ export async function loadArt() {
     const im = new Image(); im.src = url; await im.decode(); const n = im.height;
     ['idle', 'back', 'happy', 'sad', 'blink'].forEach((m, i) => {
       const c = Object.assign(document.createElement('canvas'), { width: n, height: n }); c.getContext('2d').drawImage(im, -i * n, 0);
-      memo.set(id + m, c); const pair = { picha: 'pocha', mito: 'ton', kakeru: 'hashiru' }[id]; if (pair) memo.set(pair + m, c);
+      memo.set(id + m, c); const pair = { picha: 'pocha', mito: 'ton', kakeru: 'hashiru', moko: 'fuka', fuwa: 'powa' }[id]; if (pair) memo.set(pair + m, c);
     });
   }));
 }
@@ -192,7 +192,7 @@ export function portrait(id, mood = 'idle') {
   c.getContext('2d').drawImage(s, 0, 0); return c;
 }
 // 会話用：頭から口元までを切り出した顔絵。[左, 上, 一辺] は絵の大きさに対する割合
-const CROP = { mito: [.12, .04, .62], ton: [.12, .04, .62], kakeru: [.08, .26, .74], hashiru: [.08, .26, .74], fuwa: [.22, .3, .68], nyan: [.2, 0, .62], count: [.2, .04, .6], wanda: [.2, .02, .66], chuta: [.24, .1, .66], oyabun: [.2, 0, .6] };
+const CROP = { mito: [.12, .04, .62], ton: [.12, .04, .62], kakeru: [.08, .26, .74], hashiru: [.08, .26, .74], fuwa: [.22, .3, .68], powa: [.22, .3, .68], nyan: [.2, 0, .62], count: [.2, .04, .6], wanda: [.2, .02, .66], chuta: [.24, .1, .66], oyabun: [.2, 0, .6] };
 export function bust(id, mood = 'idle') {
   const s = sprite(id, mood), [x, y, k] = CROP[id] || [.12, .03, .62], n = Math.round(s.width * k), c = Object.assign(document.createElement('canvas'), { width: n, height: n });
   c.getContext('2d').drawImage(s, -Math.round(s.width * x), -Math.round(s.height * y)); return c;

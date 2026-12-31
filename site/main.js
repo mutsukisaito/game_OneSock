@@ -3,6 +3,8 @@ import { makeWorld, makePost, tex } from './world.js';
 import { buildPark } from './park.js';
 import { buildRoof } from './roof.js';
 import { buildManor } from './manor.js';
+import { buildHome } from './home.js';
+import { playEnding } from './ending.js';
 import { last, cleared, setLast, setClear } from './save.js';
 import { sprite, portrait, bust, CAST, loadArt } from './sprites.js';
 import { battle, active } from './battle.js';
@@ -15,12 +17,12 @@ const T = THREE, $ = s => document.querySelector(s), calm = matchMedia('(prefers
 const touch = matchMedia('(pointer:coarse)').matches;
 
 async function boot() {
-  const font = document.fonts.load('16px DotGothic16', 'コインランドリーひみつきちさがしていますおちばこうえんしょうてんがいワンダずっとまってる→ほんやおふろパンくすりはなもちゃ').catch(() => {});
+  const font = document.fonts.load('16px DotGothic16', 'コインランドリーひみつきちさがしていますおちばこうえんしょうてんがいワンダずっとまってる→ほんやおふろパンくすりはなもちゃまよいものひろばそうだんじょ').catch(() => {});
   await Promise.race([font, new Promise(r => setTimeout(r, 2500))]);
   await loadArt();
   const renderer = new T.WebGLRenderer({ canvas: $('#view'), antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  let ci = 0, world, scene, solids, lights; const worlds = [], builds = [undefined, buildPark, buildRoof, buildManor], enter = i => { world = worlds[i] ??= makeWorld(touch, builds[i]); ({ scene, solids } = world); }; enter(0); // 景色は、はじめて入るときに作る
+  let ci = 0, world, scene, solids, lights; const worlds = [], builds = [undefined, buildPark, buildRoof, buildManor, buildHome], enter = i => { world = worlds[i] ??= makeWorld(touch, builds[i]); ({ scene, solids } = world); }; enter(0); // 景色は、はじめて入るときに作る
   const post = makePost(renderer), cam = new T.PerspectiveCamera(30, 1, .5, 90);
 
   // ---- 画面サイズと画質の自動調整
@@ -63,18 +65,18 @@ async function boot() {
   const actors = [], add = (...a) => { const n = new Actor(...a); actors.push(n); return n; };
 
   // ---- 状態
-  let hero, party, trail, mode, stage, gate, target, picha, mito, chuta, boss, kakeru, moko, wanda, fuwa, nyan, hashiru, goro, count, aibo, lead, clock = 0, best, mem, camTo, seen, stats, token = 0;
+  let hero, party, trail, mode, stage, gate, target, picha, mito, chuta, boss, kakeru, moko, wanda, fuwa, nyan, hashiru, goro, count, aibo, fuka, powa, lead, clock = 0, best, mem, camTo, seen, stats, token = 0;
   const setMode = m => { mode = m; document.body.classList.toggle('scene', m === 'scene'); document.body.classList.toggle('title', m === 'title'); keys.clear(); stick = null; $('#stick').hidden = true; target = goTo = null; hero.moving = 0; };
   const hud = () => {
     $('#party').replaceChildren(...[0, 1, 2].map(i => { const d = document.createElement('div'), a = party[i]; d.className = 'btn4' + (a ? ' on' : ''); if (a) { d.append(portrait(a.id)); d.title = CAST[a.id].name; } return d; }));
     $('#mem').replaceChildren(...mem.map(n => { const d = document.createElement('div'); d.className = 'memo ' + n.id; d.role = 'img'; d.ariaLabel = d.title = n.name; return d; }));
   };
-  const PICHA = { id: 'picha', name: 'ピチャの ボタン' }, MITO = { id: 'mito', name: 'ミトの ボタン' }, KAKERU = { id: 'kakeru', name: 'カケルの ボタン' }, has = m => mem.includes(m);
+  const PICHA = { id: 'picha', name: 'ピチャの ボタン' }, MITO = { id: 'mito', name: 'ミトの ボタン' }, KAKERU = { id: 'kakeru', name: 'カケルの ボタン' }, MOKO = { id: 'moko', name: 'モコの ボタン' }, FUWA = { id: 'fuwa', name: 'フワの ボタン' }, has = m => mem.includes(m);
   function reset(i = ci) {
     while (actors.length) actors[0].remove();
     walks.length = 0; ci = i; enter(i); lights = world.lights ??= CH[i].spots.map(p => world.halo('#ffe08a', 1.3, p.x, 1.4, p.z, .9));
-    party = []; trail = []; mem = []; seen = new Set(); stats = { win: 0, best: 0, items: 0 }; stage = 0; camTo = null; act = goTo = lead = null; pose = false; bringing = tapping = null; document.body.classList.remove('bring');
-    hero = add('shima', 0, .4); CH[i].cast(); hud();
+    party = []; trail = []; mem = []; seen = new Set(); stats = { win: 0, best: 0, items: 0 }; stage = 0; camTo = null; act = goTo = lead = null; pose = false; bringing = tapping = wish = null; document.body.classList.remove('bring');
+    hero = add('shima', 0, .4); CH[i].cast(); if (party.length) for (let n = 0; n < 46; n++) trail.push({ x: -n * .135, z: .4 + Math.sin(n * .3) * .25 }); hud();
   }
 
   // ---- ことば  {漢字|よみ} でふりがな
@@ -131,6 +133,11 @@ async function boot() {
     const id = ['kakeru', 'fuwa'][await ask('だれの ちからを つかう？', ['カケル（さわると とどく）', 'フワ（ねむくする）'])]; return matchBattle({ ...base, reach: reach[boss ? 1 : 0] * ease, power: { id, n: level().id === 'hard' ? 1 : 2, sec: id === 'fuwa' ? 8 : 5 }, guard: guardOf(), boss, moko: party.includes(moko) ? 5 : 0 }); });
   const pairs = (boss, lose) => bout(count, lose, async (first, ease) => { const { reach, ...d } = PAIR[level().id], base = { ...d, wall: wallOf() }; if (first) return pairBattle({ ...base, reach: 9, practice: boss ? 1 : 3 });
     const id = ['fuwa', 'goro'][await ask('だれの ちからを つかう？', ['フワ（ねむくする）', 'ゴロウ（ペアを となりに）'])]; music('battle'); return pairBattle({ ...base, reach: reach[boss ? 1 : 0] * ease, power: { id, n: level().id === 'hard' ? 1 : 2, sec: 8 }, guard: guardOf(), zip: has(KAKERU) ? 1 : 0, boss, moko: party.includes(moko) ? 6 : 0, finale: boss && { music: () => music('quiet') } }); });
+  // 長押し・なにもしないで待つ、などの操作。step(dt, 押しているか) が true を返したら終わり
+  let wish = null;
+  const doWish = (who, text, step) => new Promise(done => { wish = { who, step, press: false, hit: 0, done }; document.body.classList.add('bring'); $('#hint').textContent = text; });
+  const wishStep = dt => { const w = wish; if (w.step(dt, w.press, w)) { wish = null; document.body.classList.remove('bring'); w.done(); } };
+  addEventListener('keydown', e => { if (wish && !e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); wish.press = true; wish.hit++; } }); addEventListener('keyup', () => { if (wish) wish.press = false; });
   // 遊ぶ人が かべを たたく。手が止まったら、たたいた回数を返す（ずっと たたかなければ 0）
   let tapping = null;
   const taps = x => new Promise(done => { tapping = { x, n: 0, at: clock, done }; document.body.classList.add('bring'); $('#hint').textContent = `おなじ かずだけ ${touch ? 'タップ' : 'クリック'} して、かべを たたこう`; });
@@ -140,13 +147,13 @@ async function boot() {
   const knock = async (n, x) => { for (let i = 0; i < n; i++) { sfx('knock'); burst(x, 1.6, .2, 3, ['#fff3cf']); await wait(.42); } };
   // 遊ぶ人の指で a を b のそばへ連れていく
   let bringing = null;
-  const bring = (a, b) => new Promise(done => { bringing = { a, b, to: null, on: false, done, t: 0 }; document.body.classList.add('bring'); $('#hint').textContent = `${touch ? 'ゆびで ' : ''}${CAST[a.id].name}を はこんで あげよう`; });
+  const bring = (a, b, mate, text) => new Promise(done => { bringing = { a, b, mate, to: null, on: false, done, t: 0 }; document.body.classList.add('bring'); $('#hint').textContent = text || `${touch ? 'ゆびで ' : ''}${CAST[a.id].name}を はこんで あげよう`; });
   const bringTo = e => { ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); const p = ray.ray.intersectPlane(floor, new T.Vector3()); if (p) bringing.to = p; };
   const bringStep = dt => {
     const { a, b, to } = bringing, kx = keys.has('r') - keys.has('l'); let x = 0; bringing.t += dt; a.moving = 0;
     if (kx) x = kx * 4 * dt; else if (to && bringing.on) x = Math.max(-7 * dt, Math.min(7 * dt, to.x - a.x));
-    if (Math.abs(x) > .002) { a.x += x; a.dir = x > 0 ? 1 : -1; a.moving = 1; } a.z += (b.z - a.z) * Math.min(1, dt * 3); const s = b.x > a.x ? 1 : -1; a.x = Math.max(b.x - 5.5, Math.min(b.x + 5.5, a.x));
-    if (Math.abs(b.x - a.x) < 1.45) { const d = bringing.done; a.x = b.x - s * 1.3; a.moving = 0; a.dir = s; b.dir = -s; bringing = null; keys.clear(); document.body.classList.remove('bring'); d(); }
+    if (Math.abs(x) > .002) { a.x += x; a.dir = x > 0 ? 1 : -1; a.moving = 1; } a.z += (b.z - a.z) * Math.min(1, dt * 3); const s = b.x > a.x ? 1 : -1; a.x = Math.max(b.x - 5.5, Math.min(b.x + 5.5, a.x)); if (bringing.mate) { const m = bringing.mate; m.x = a.x - s * 1.5; m.z = a.z; m.dir = a.dir; m.moving = a.moving; }
+    if (Math.abs(b.x - a.x) < 1.45) { const d = bringing.done; a.x = b.x - s * 1.3; a.moving = 0; if (bringing.mate) bringing.mate.moving = 0; a.dir = s; b.dir = -s; bringing = null; keys.clear(); document.body.classList.remove('bring'); d(); }
   };
   const meet = async (a, b) => { a.mood = b.mood = 'happy'; sfx('meet'); flash = .45; burst((a.x + b.x) / 2, 2, a.z + .2, 46); for (let i = 0; i < 3; i++) { a.hop(7); b.hop(7); await wait(.72); } };
 
@@ -340,8 +347,54 @@ async function boot() {
       setMode('scene'); pose = true; await walk(hero, 65.2, -1.6, 4); await walk(aibo, 67, -1.6, 4); walk(moko, 63.3, -.9, 5); walk(fuwa, 61.6, -.6, 5); hero.back = aibo.back = true; hero.dir = aibo.dir = 1; camTo = { x: 65.8, z: -2.4, k: port ? 1.05 : .9, y: .6 }; await wait(2.6);
       hero.back = false; hero.dir = 1; await say('shima', '……あの まどの あかり。'); aibo.back = false; aibo.dir = -1; await say('aibo', 'うん。ぼくたちの いえだ。', 'happy'); await wait(.8); await say('shima', 'かえろう。ふたりで。', 'happy'); await wait(.4); return scenes.end();
     },
+    // ---- 最終章
+    async road() {
+      await wait(.6); await say('aibo', 'よるが、もうすぐ おわるね。'); await say('shima', 'あの おかの したが、ぼくたちの いえだよ。', 'happy'); await say('moko', 'シマが ふたり いると、しましまが いっぱいだねえ。', 'happy'); setMode('play');
+    },
+    // モコ：長押しで合図の光を送ると、川むこうから返ってくる
+    async signal() {
+      setMode('scene'); pose = true; await walk(hero, 11.8, .5); walk(aibo, 10.2, .7, 6); walk(fuwa, 8.6, .4, 6); await walk(moko, 14.2, -1.6, 5); moko.dir = 1; hero.dir = 1; camTo = { x: 13.4, z: -1.2, k: port ? 1.15 : 1, y: .5 };
+      await say('moko', '……あのね。かわの むこうに、ちいさな まどが あるの。'); await say('moko', 'フカと、やくそくしてたの。まいごに なったら、よるの おわりに ひかろうって。'); await say('moko', 'でも、ちゃんと ひかれるかな……。', 'sad'); music('quiet'); moko.back = true;
+      const gl = world.halo('#e6c2ff', 1, moko.x, 1.4, moko.z + .3, 0), far = world.far;
+      for (let i = 0; i < 2; i++) { let c = 0, beat = 0; await doWish(moko, touch ? 'がめんを ながおし して、ひかりを おくろう' : 'ながおし して、ひかりを おくろう', (dt, on) => { c = Math.max(0, Math.min(1, c + (on ? dt / 1.8 : -dt / 1.5))); gl.material.opacity = c * .95; gl.scale.setScalar(1 + c * 8); if (on && (beat -= dt) <= 0) { beat = .45; sfx('glow'); } return c >= 1; });
+        burst(moko.x, 1.6, moko.z, 16, ['#e6c2ff', '#ffffff']); let f = 1; await doWish(moko, '……', dt => { f -= dt / 1.1; gl.material.opacity = Math.max(0, f); return f <= 0; }); if (!i) { await wait(1); await say('fuwa', 'もう いちど。……こんどは、ゆっくりね。'); moko.back = true; } }
+      await wait(1.3); let f = 0; sfx('glow'); await doWish(moko, '……！', dt => { f += dt; far.material.opacity = Math.max(0, Math.sin(f * 3.2)) * .95; return f > 3.4; }); far.material.opacity = .6; moko.back = false; moko.hop(8); await say('moko', '……フカだ！ フカが、ひかってる！', 'happy');
+      fuka = add('fuka', 21.5, -.6); await walk(fuka, 17.8, -.6, 5); fuka.dir = -1; camTo = { x: port ? 16 : 14.6, z: -1, k: port ? 1.15 : 1.05, y: port ? .5 : -.6 }; await say('fuka', 'モコ、みえたよ。いちばん ちいさくて、いちばん きれいな ひかり。', 'happy'); await bring(moko, fuka); await meet(moko, fuka); music(CH[ci].song);
+      moko.dir = -1; await say('moko', 'わたし、くらいの こわかったけど……みんなが いたから、ひかれたの。', 'happy'); mem.push(MOKO); hud(); sfx('join'); await say('', '「モコの ボタン」を もらった！'); far.material.opacity = 0; party.splice(party.indexOf(moko), 1); hud(); moko.mood = fuka.mood = 'happy'; walk(moko, 24.5, -1.4, 4.4); await walk(fuka, 26, -1.4, 4.4); moko.remove(); fuka.remove(); gl.removeFromParent(); gl.material.dispose(); await wait(.4);
+      camTo = null; pose = false; trail.length = 0; gate = 39; stage = 1; setMode('play');
+    },
+    // フワ：なにもしないで待つと、足音が近づいてくる
+    async still() {
+      setMode('scene'); pose = true; await walk(hero, 27.2, .5); walk(aibo, 25.6, .7, 6); await walk(fuwa, 29.4, -.3, 3.4); hero.dir = 1; fuwa.dir = -1; camTo = { x: 28.8, z: 0, k: port ? 1.1 : .95, y: 0 };
+      await say('fuwa', 'ねえ。ちょっと、とまって いい？'); await say('shima', 'なにか きこえるの？'); await say('fuwa', 'まだ。……だから、まつの。なんにも しないで、じーっとね。', 'happy'); music('quiet'); fuwa.dir = 1; powa = add('powa', 41, -.3);
+      let q = 0, next = 1.2, hit = 0, warn = 0; await doWish(fuwa, 'なにも しないで、まってみよう', (dt, on, w) => { if (w.hit > hit) { hit = w.hit; q = Math.max(0, q - 1.5); warn = 1.6; $('#hint').textContent = 'しーっ……'; } if (warn > 0 && (warn -= dt) <= 0) $('#hint').textContent = '……'; if (on) return false; q += dt; if (q > 3 && warn <= 0 && $('#hint').textContent !== '……ぽふ。') $('#hint').textContent = '……'; if (q > 2.6 && q > next) { next = q + .75; sfx('step'); $('#hint').textContent = '……ぽふ。'; } powa.x = 41 - Math.max(0, q - 2.6) * 1.55; powa.dir = -1; powa.moving = q > 2.6 ? 1 : 0; return q > 8.4; });
+      powa.moving = 0; await say('fuwa', '……ほら。きこえた。', 'happy'); walk(fuwa, 30, -.3, 2); await walk(powa, 31.6, -.3, 2.4); powa.dir = -1; await meet(fuwa, powa); await say('powa', 'フワ〜。やっぱり、ゆっくりしてた。', 'happy'); await say('fuwa', 'うん。ゆっくりしてたら、あえた。', 'happy'); music(CH[ci].song);
+      fuwa.dir = -1; await say('fuwa', 'シマ、シマ。いそぐ ひも、たまに とまってね。いい おとが するから。', 'happy'); mem.push(FUWA); hud(); sfx('join'); await say('', '「フワの ボタン」を もらった！'); party.splice(party.indexOf(fuwa), 1); hud(); fuwa.mood = powa.mood = 'happy'; walk(fuwa, 21.5, 1.8, 3.4); await walk(powa, 23.2, 1.8, 3.4); fuwa.remove(); powa.remove(); await wait(.4);
+      camTo = null; pose = false; trail.length = 0; gate = 47; stage = 2; setMode('play');
+    },
+    // みんなで ペアづくり（負けはない）
+    async all() {
+      setMode('scene'); pose = true; await walk(hero, 41.6, .5); await walk(aibo, 40, .6, 5); hero.dir = aibo.dir = 1; camTo = { x: port ? 44.6 : 44.4, z: -.4, k: port ? 1.65 : 1.1, y: .3 };
+      await say('shima', 'わあ。かたっぽが、こんなに……。'); await say('aibo', 'みんな、まいごなんだ。まちも、まっくら。', 'sad'); await say('shima', 'よし、ぼくたちで あいてを さがそう！', 'happy'); await say('aibo', 'でも、ふたりじゃ あさまで かかるよ……。', 'sad'); await wait(.5);
+      boss = add('oyabun', 56, -.9, 3.2); chuta = add('chuta', 57.6, 1.3, 2.3); wanda = add('wanda', 59, .1, 2.9); nyan = add('nyan', 60.6, -1.5, 2.9); count = add('count', 62, -1.9, 3.2); count.float = true; goro = add('goro', 63.4, 1.1, 2.2); sfx('join');
+      walk(boss, 44.4, -1.5, 9); walk(chuta, 44, 1.5, 9); walk(wanda, 46.2, .3, 9); walk(nyan, 47.4, -1.8, 9); walk(count, 49.6, -1.4, 9); await walk(goro, 48.4, 1.3, 9); [boss, chuta, wanda, nyan, count, goro].forEach(a => { a.dir = -1; a.hop(6); });
+      await say('oyabun', 'がはは！ しわけなら、おれさまに まかせろ！', 'happy'); await say('wanda', 'ぼくも、みつけるの とくい！', 'happy'); await say('nyan', 'めが いいのは、だれだったかニャ？', 'happy'); await say('count', 'ひとりも、ひとりぼっちに しない。……こんどは、ほんとうにね。', 'happy'); await say('', 'みんなで かたっぽを そろえよう！ まけは ないから、あわてなくて だいじょうぶ。');
+      actors.forEach(a => { a.m.visible = a.sh.visible = false; }); camTo = { x: 45, z: 0, k: .8, y: port ? -3.4 : -1.6 }; const n = [10, 13, 16][levelIndex()];
+      const r = await pairBattle({ count: 9, pairs: 3, like: [0, .15, .35][levelIndex()], moko: 6, coop: { goal: n, last: { a: ['mitten', 0], b: ['rainboot', 10] }, steps: [{ at: 0, id: 'oyabun', text: 'おやぶん「よーく みろよ！」', act: 'glow' }, { at: Math.round(n * .25), id: 'wanda', text: 'ワンダ「ここに あるよ！」', act: 'glow' }, { at: Math.round(n * .5), id: 'nyan', text: 'ニャンゴロー「ならべたニャ」', act: 'line' }, { at: Math.round(n * .75), id: 'count', text: 'はくしゃく「さわるだけで いい」', act: 'zip' }] } });
+      actors.forEach(a => { a.m.visible = a.sh.visible = true; }); stats.items += r.me; stats.best = Math.max(stats.best, r.best); world.lost.forEach(p => { p.visible = false; }); camTo = { x: 45, z: -2, k: port ? 1.5 : 1.25, y: 1.4 }; actors.forEach(a => { a.back = true; }); music('quiet'); await wait(1);
+      for (let i = 1; i <= world.panes; i++) { world.light(i); if (i % 2) sfx(i % 4 === 1 ? 'tap' : 'glow'); await wait(.13); } flash = .3; await wait(1.4); actors.forEach(a => { a.back = false; a.mood = 'happy'; }); music(CH[ci].song); camTo = { x: 44.7, z: -.4, k: port ? 1.7 : 1.1, y: .3 };
+      await say('chuta', 'まちが、ひかってる……！', 'happy'); await say('goro', 'ちがう ふたつも、ええ コンビに なったのう。', 'happy'); await say('oyabun', 'ほれ、いけ。ひが のぼるまえに、かえるんだろ？', 'happy'); hero.dir = aibo.dir = 1; await say('shima', 'みんな、ありがとう！', 'happy');
+      [boss, chuta, wanda, nyan, count, goro].forEach(a => { a.hop(7); }); await wait(.8); actors.forEach(a => { a.mood = 'idle'; }); camTo = null; pose = false; trail.length = 0; gate = 63; stage = 3; music('quiet'); setMode('play');
+    },
+    async door() {
+      setMode('scene'); pose = true; await walk(aibo, 58.2, -1.6, 3.4); await walk(hero, 60, -1.6, 3.4); hero.back = aibo.back = true; camTo = { x: 60.4, z: -2.6, k: port ? 1.1 : 1.05, y: port ? .7 : -.7 }; await wait(1.8); hero.back = false; hero.dir = -1; await say('shima', '……ただいま。', 'happy'); aibo.back = false; aibo.dir = 1; await say('aibo', 'ただいま。', 'happy'); await wait(.5); await fade(1);
+      const set = (a, x, z) => { a.x = x; a.z = z; a.moving = 0; a.dir = 1; a.back = false; a.mood = 'idle'; }; set(hero, 82.6, .3); set(aibo, 81.1, .3); camTo = { x: 84.6, z: -.6, k: port ? 1.25 : 1, y: .2 }; cp.set(84.6, 0, -.6); await wait(.4); await fade(0); await wait(.6);
+      await say('aibo', 'ひきだし、あいたままだ。'); await say('shima', '……ずっと、あけて まっててくれたんだね。', 'happy'); const box = { id: 'shima', x: 86.7, z: -.8, dir: 1 }; await bring(hero, box, aibo, `${touch ? 'ゆびで ' : ''}ふたりを ひきだしへ つれていこう`);
+      for (const [a, x] of [[hero, 87.4], [aibo, 86.4]]) { a.moving = 0; a.vy = 9; sfx('tap'); let t = 0; const x0 = a.x, z0 = a.z; await doWish(a, '', dt => { t = Math.min(1, t + dt / .6); a.x = x0 + (x - x0) * t; a.z = z0 + (-2.7 - z0) * t; return t >= 1; }); a.sh.visible = false; await wait(.25); }
+      hero.dir = -1; aibo.dir = 1; camTo = { x: 87, z: -2, k: port ? .8 : .66, y: -.2 }; await wait(1.2); await say('shima', 'ねえ、シマ。'); await say('aibo', 'なあに、シマ。'); await say('shima', '……なんでもない。', 'happy'); hero.mood = aibo.mood = 'happy'; await wait(1.6); await fade(1); music('home'); setClear(ci); await playEnding(); return scenes.end();
+    },
     async end() {
-      const c = CH[ci]; setMode('scene'); setClear(ci); if (CH[ci + 1]) setLast(ci + 1); walk(hero, hero.x + 2.4, .3); await wait(.5); await fade(1); $('#end h2').textContent = `だい${ci + 1}しょう クリア！`; $('#endmsg').textContent = c.msg; $('#next').hidden = !CH[ci + 1]; $('#endpic').replaceChildren(...['shima', ...party.map(a => a.id)].map(k => portrait(k, 'happy')));
+      const c = CH[ci]; setMode('scene'); setClear(ci); if (CH[ci + 1]) setLast(ci + 1); if (!c.last) { walk(hero, hero.x + 2.4, .3); await wait(.5); await fade(1); } $('#end h2').textContent = c.last ? 'おしまい' : `だい${ci + 1}しょう クリア！`; $('#endmsg').textContent = c.msg; $('#next').hidden = !CH[ci + 1]; $('#endpic').replaceChildren(...['shima', ...party.map(a => a.id)].map(k => portrait(k, 'happy')));
       $('#stats').replaceChildren(...[['むずかしさ', level().name], ['しわけた かず', stats.items + 'こ'], ['さいこう れんぞく', stats.best + 'かい'], ['しらべた もの', `${seen.size} / ${c.spots.length}`]].flatMap(([a, b]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; return [x, y]; })); $('#end').hidden = false; sfx('win');
     },
   };
@@ -390,6 +443,15 @@ async function boot() {
       { x: 20.4, z: -3.8, n: 'case', go: async () => { await say('shima', 'ガラスの なかの かたっぽ。ほこり ひとつ ついてない。'); if (party.includes(goro)) await say('goro', 'まいばん、はくしゃくが ひとりずつ みがいて おるんじゃ。「おやすみ」と いいながらな。'); } },
       { x: 58.8, z: -3.8, n: 'chairs', go: async () => { await say('shima', 'おおきな いすが、ふたつ。かたほうだけ、ぴかぴかの まま。'); if (stage > 3) await say('aibo', 'もう、ゴロウさんが すわれるね。', 'happy'); } },
     ],
+  }, {
+    name: 'しょうねんの いえ', song: 'home', last: true, msg: 'あそんでくれて、ありがとう。きみの かたっぽも、きっと どこかで まっています。', intro: 'road', on: [[0, 11, 'signal'], [1, 26.4, 'still'], [2, 40.4, 'all'], [3, 57.6, 'door']],
+    cast() { gate = 19; aibo = add('aibo', -1.6, .7); moko = add('moko', -3.1, .4); fuwa = add('fuwa', -4.6, .8); party = [aibo, moko, fuwa]; mem = [PICHA, MITO, KAKERU]; kakeru = picha = mito = null; world.light(0); world.far.material.opacity = 0; world.lost.forEach(p => { p.visible = true; }); },
+    chats: () => stage === 3 ? [[boss, 'oyabun', 'かたっぽが いたら、いつでも つれてこい！'], [wanda, 'wanda', 'また あそぼうね！'], [nyan, 'nyan', 'やねの うえから、みてるニャ。'], [count, 'count', 'さあ、つぎの まちへ いこうか、ゴロウ。']].map(([a, id, t]) => ({ x: a.x, z: a.z, h: 3, talk: 1, go: () => say(id, t, 'happy') })) : [],
+    spots: [
+      { x: 3.4, z: -4, n: 'town', go: async () => { await say('shima', 'まちは、まだ ねてる。まどが みんな まっくら。'); } },
+      { x: 28.8, z: -3.2, n: 'bench', go: async () => { await say('shima', 'ベンチだ。ふたりで すわるのに、ちょうど いい おおきさ。', 'happy'); } },
+      { x: 52, z: -3.8, n: 'lamp', go: async () => { await say('shima', 'がいとうの あかりが、うすく なってきた。'); await say('aibo', 'あさが、くるんだね。', 'happy'); } },
+    ],
   }];
   let act = null, goTo = null, pose = false; // pose = 仲間が並んでいる間は、ついて歩かない
   // 光や相手をえらぶと、そばまで歩いてから内容をひらく
@@ -403,9 +465,9 @@ async function boot() {
   addEventListener('keydown', e => { if (active()) return; if (e.key === 'Enter' || e.key === ' ') { if (adv) { e.preventDefault(); if (!e.repeat) adv(); } else if (mode === 'play' && act) { e.preventDefault(); if (!e.repeat) approach(act); } return; } const k = kk(e); if (k && bringing) { e.preventDefault(); keys.add(k); return; } if (k && mode === 'play') { e.preventDefault(); keys.add(k); target = goTo = null; } });
   addEventListener('keyup', e => { keys.delete(kk(e)); }); addEventListener('blur', () => { keys.clear(); stick = null; $('#stick').hidden = true; });
   $('#talk').addEventListener('pointerdown', e => { e.preventDefault(); adv?.(); });
-  $('#view').addEventListener('pointerdown', e => { if (tapping) { tapWall(); return; } if (bringing) { bringing.on = true; bringTo(e); return; } if (mode === 'play' && !stick) stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, on: 0 }; });
+  $('#view').addEventListener('pointerdown', e => { if (wish) { wish.press = true; wish.hit++; return; } if (tapping) { tapWall(); return; } if (bringing) { bringing.on = true; bringTo(e); return; } if (mode === 'play' && !stick) stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, on: 0 }; });
   addEventListener('pointermove', e => { if (bringing?.on) { bringTo(e); return; } if (!stick || e.pointerId !== stick.id) return; const dx = e.clientX - stick.x, dy = e.clientY - stick.y, l = Math.hypot(dx, dy); if (l > 12 && !stick.on) { stick.on = 1; target = goTo = null; const s = $('#stick'); s.hidden = false; s.style.left = stick.x + 'px'; s.style.top = stick.y + 'px'; } if (stick.on) { const m = Math.min(1, l / 46) / (l || 1); stick.dx = dx * m; stick.dy = dy * m; $('#stick i').style.translate = `${stick.dx * 36}px ${stick.dy * 36}px`; } });
-  const up = e => { if (bringing) bringing.on = false; if (!stick || e.pointerId !== stick.id) return; if (!stick.on && e.type === 'pointerup' && mode === 'play') { const hit = things().map(a => { const p = toScreen(a.x, a.talk ? a.h * .5 : 1.7, a.z); return [Math.hypot(p.x - stick.x, p.y - stick.y), a]; }).sort((a, b) => a[0] - b[0])[0]; if (hit[0] < (hit[1].talk ? 62 : 54)) { sfx('tap'); approach(hit[1]); stick = null; $('#stick').hidden = true; return; } goTo = null; ray.setFromCamera(new T.Vector2(stick.x / innerWidth * 2 - 1, 1 - stick.y / innerHeight * 2), cam); const p = ray.ray.intersectPlane(floor, new T.Vector3()); if (p) target = { x: p.x, z: Math.max(-4.4, Math.min(4.9, p.z)) }; } stick = null; $('#stick').hidden = true; };
+  const up = e => { if (wish) wish.press = false; if (bringing) bringing.on = false; if (!stick || e.pointerId !== stick.id) return; if (!stick.on && e.type === 'pointerup' && mode === 'play') { const hit = things().map(a => { const p = toScreen(a.x, a.talk ? a.h * .5 : 1.7, a.z); return [Math.hypot(p.x - stick.x, p.y - stick.y), a]; }).sort((a, b) => a[0] - b[0])[0]; if (hit[0] < (hit[1].talk ? 62 : 54)) { sfx('tap'); approach(hit[1]); stick = null; $('#stick').hidden = true; return; } goTo = null; ray.setFromCamera(new T.Vector2(stick.x / innerWidth * 2 - 1, 1 - stick.y / innerHeight * 2), cam); const p = ray.ray.intersectPlane(floor, new T.Vector3()); if (p) target = { x: p.x, z: Math.max(-4.4, Math.min(4.9, p.z)) }; } stick = null; $('#stick').hidden = true; };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   $('#mute').onclick = () => { const m = toggle(), b = $('#mute'); b.setAttribute('aria-pressed', m); b.setAttribute('aria-label', m ? 'おとを だす' : 'おとを けす'); b.blur(); };
 
@@ -431,7 +493,7 @@ async function boot() {
     if (raw < .5) { frames++; ft += raw; } if (ft > 3) { const fps = frames / ft; frames = ft = 0; if (fps < 33 && q > 0) { q--; size(); } }
     for (let i = waits.length; i--;) if (waits[i][0] <= clock) waits.splice(i, 1)[0][1]();
     for (let i = walks.length; i--;) { const w = walks[i], dx = w.x - w.a.x, dz = w.z - w.a.z, l = Math.hypot(dx, dz), s = w.sp * dt; if (l <= s) { w.a.x = w.x; w.a.z = w.z; w.a.moving = 0; w.a.back = false; walks.splice(i, 1); w.r(); } else { w.a.x += dx / l * s; w.a.z += dz / l * s; w.a.moving = 1; if (Math.abs(dx) > .1) w.a.dir = dx > 0 ? 1 : -1; } }
-    if (mode === 'play') { play(dt); } CH[ci].tick?.(dt); if (bringing) bringStep(dt); if (tapping) tapStep(); cartStep?.(dt); follow(dt); active()?.update(dt); actors.forEach(a => a.update(dt, clock)); sortDepth();
+    if (mode === 'play') { play(dt); } CH[ci].tick?.(dt); if (bringing) bringStep(dt); if (tapping) tapStep(); if (wish) wishStep(dt); cartStep?.(dt); follow(dt); active()?.update(dt); actors.forEach(a => a.update(dt, clock)); sortDepth();
     for (let i = sparks.length; i--;) { const s = sparks[i]; s.l -= dt; s.vy -= 5 * dt; s.h.position.x += s.vx * dt; s.h.position.y += s.vy * dt; s.h.material.opacity = Math.max(0, s.l); if (s.l <= 0) { s.h.removeFromParent(); s.h.material.dispose(); sparks.splice(i, 1); } }
     lights.forEach((l, i) => { const old = seen.has(CH[ci].spots[i].n); l.visible = mode === 'play'; l.position.y = 1.4 + Math.sin(clock * 3 + i) * .15; l.scale.setScalar(old ? .7 : 1.05 + Math.sin(clock * 5 + i) * .25); l.material.opacity = old ? .4 : .9; });
     const c = camTo || { x: hero.x + (mode === 'title' ? 0 : port ? .6 : 1.6), z: hero.z * .45, k: mode === 'title' ? .92 : 1, y: 0 }, e = 1 - Math.exp(-dt * 3.2); cp.x += (c.x - cp.x) * e; cp.z += (c.z - cp.z) * e; ck += (c.k - ck) * e; cy += (c.y - cy) * e;
@@ -439,12 +501,13 @@ async function boot() {
     post.comp.uniforms.focus.value = cam.position.distanceTo(new T.Vector3(cp.x, 1, camTo ? cp.z : hero.z)); flash *= Math.exp(-dt * 3); post.comp.uniforms.flash.value = calm ? 0 : flash;
     idle = mode === 'play' && !hero.moving ? idle + dt : 0; $('#way').classList.toggle('on', idle > 2.2); $('#way').classList.toggle('back', ci === 2 && stage === 4); // 立ち止まると、進む方向をそっと示す
     if (adv && talker) { const b = $('#talk .box'), r = b.getBoundingClientRect(); b.style.setProperty('--tail', Math.max(34, Math.min(r.width - 34, toScreen(talker.x, 1, talker.z).x - r.left)) + 'px'); }
-    const hint = $('#hint'); if (bringing || tapping) { const p = tapping ? toScreen(hero.x, 3, hero.z) : toScreen(bringing.a.x, 2.5 + Math.sin(clock * 4) * .12, bringing.a.z); hint.style.transform = `translate(${Math.max(hint.offsetWidth / 2 + 8, Math.min(innerWidth - hint.offsetWidth / 2 - 8, p.x))}px,${p.y}px) translate(-50%,-100%)`; } const show = mode === 'play' && act && !goTo; hint.classList.toggle('on', !!show || !!bringing || !!tapping); if (show) { const p = toScreen(act.x, act.talk ? act.h + .25 : 2.35, act.z), t = act.talk ? 'はなす' : 'しらべる'; if (hint.textContent !== t) hint.textContent = t; hint.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`; }
+    const hint = $('#hint'); if (bringing || tapping || wish) { const p = wish ? toScreen(wish.who.x, 3, wish.who.z) : tapping ? toScreen(hero.x, 3, hero.z) : toScreen(bringing.a.x, 2.5 + Math.sin(clock * 4) * .12, bringing.a.z); hint.style.transform = `translate(${Math.max(hint.offsetWidth / 2 + 8, Math.min(innerWidth - hint.offsetWidth / 2 - 8, p.x))}px,${p.y}px) translate(-50%,-100%)`; } const show = mode === 'play' && act && !goTo; hint.classList.toggle('on', !!show || !!bringing || !!tapping || !!wish); if (show) { const p = toScreen(act.x, act.talk ? act.h + .25 : 2.35, act.z), t = act.talk ? 'はなす' : 'しらべる'; if (hint.textContent !== t) hint.textContent = t; hint.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`; }
     world.update(clock, cp.x); post.render(scene, cam);
   }
 
   // ---- スタート画面
-  hero = { moving: 0 }; const chapters = () => $('#chapters').replaceChildren(...CH.map((c, i) => { const e = document.createElement('button'); e.type = 'button'; e.role = 'radio'; e.textContent = `${i + 1}しょう`; e.setAttribute('aria-checked', i === ci); if (cleared(i)) { e.className = 'done'; e.ariaLabel = `だい${i + 1}しょう クリアずみ`; } e.onclick = () => { audioOn(); sfx('tap'); if (i !== ci) title(i); }; return e; }));
+  hero = { moving: 0 }; const opened = i => !i || cleared(i) || cleared(i - 1) || i <= last(); // 前の章をクリアすると、次の章があく
+  const chapters = () => $('#chapters').replaceChildren(...CH.map((c, i) => { const e = document.createElement('button'); e.type = 'button'; e.role = 'radio'; e.textContent = `${i + 1}しょう`; e.setAttribute('aria-checked', i === ci); if (!opened(i)) { e.disabled = true; e.ariaLabel = `${i + 1}しょう（まえの しょうを クリアすると あそべます）`; } if (cleared(i)) { e.className = 'done'; e.ariaLabel = `だい${i + 1}しょう クリアずみ`; } e.onclick = () => { audioOn(); sfx('tap'); if (i !== ci) title(i); }; return e; }));
   function title(i) { reset(i); cp.set(0, 0, 0); setMode('title'); $('#chap').textContent = `だい${i + 1}しょう ${CH[i].name}`; chapters(); $('#start').hidden = false; }
   async function begin() { setMode('scene'); setLast(ci); music(CH[ci].song); scenes[CH[ci].intro](); }
   title(Math.min(last(), CH.length - 1)); requestAnimationFrame(t => { prev = t; frame(t); });
@@ -452,6 +515,6 @@ async function boot() {
   $('#levels').replaceChildren(...LEVELS.map((l, i) => { const e = document.createElement('button'); e.type = 'button'; e.role = 'radio'; e.textContent = l.name; e.onclick = () => { setLevel(i); showLevel(); audioOn(); sfx('tap'); }; return e; })); showLevel();
   $('#again').onclick = () => { $('#end').hidden = true; title(ci); fade(0); };
   $('#next').onclick = () => { sfx('join'); $('#end').hidden = true; reset(ci + 1); cp.set(0, 0, 0); begin(); fade(0); };
-  window.katappo = { get s() { return { x: hero.x, z: hero.z, mode, ci, stage, party: party.map(a => a.id), mem: mem.map(m => m.name), q, clock, talk: !$('#talk').hidden, line: $('#line').textContent, act: !!act, tapping: tapping?.n ?? null, bring: bringing && { a: toScreen(bringing.a.x, 1, bringing.a.z), b: toScreen(bringing.b.x, 1, bringing.b.z) } }; }, skip4(n = 4) { stage = n; lead = null; party = ci === 3 ? [moko, fuwa, goro] : [kakeru, moko, fuwa]; hud(); hero.x = 47.6; gate = ci === 3 ? [27, 27, 37.4, 51, 68][n] : 50; if (ci === 3 && n > 2) { world.slide.visible = false; aibo ||= add('aibo', 53.9, -2); count.x = 52; } trail.length = 0; mode === 'play' || setMode('play'); }, warp(x, z = 0) { hero.x = x; hero.z = z; }, active, actors, at: i => { const a = things().at(i); return toScreen(a.x, a.talk ? a.h * .5 : 1.7, a.z); }, quality(n) { q = n; size(); frames = ft = -1e9; } };
+  window.katappo = { get s() { return { x: hero.x, z: hero.z, mode, ci, stage, party: party.map(a => a.id), mem: mem.map(m => m.name), q, clock, talk: !$('#talk').hidden, line: $('#line').textContent, act: !!act, tapping: tapping?.n ?? null, wish: wish && $('#hint').textContent, bring: bringing && { a: toScreen(bringing.a.x, 1, bringing.a.z), b: toScreen(bringing.b.x, 1, bringing.b.z) } }; }, skip4(n = 4) { stage = n; lead = null; party = ci === 3 ? [moko, fuwa, goro] : [kakeru, moko, fuwa]; hud(); hero.x = 47.6; gate = ci === 3 ? [27, 27, 37.4, 51, 68][n] : 50; if (ci === 3 && n > 2) { world.slide.visible = false; aibo ||= add('aibo', 53.9, -2); count.x = 52; } trail.length = 0; mode === 'play' || setMode('play'); }, jump(n) { stage = n; party = [aibo, moko, fuwa].slice(0, 3 - Math.min(2, n)); if (n === 1) party = [aibo, fuwa]; if (n) moko.m.visible = moko.sh.visible = false; if (n > 1) fuwa.m.visible = fuwa.sh.visible = false; hud(); gate = [19, 39, 47, 63][n]; hero.x = [2, 23, 37, 54][n]; if (n === 3) { boss = wanda = nyan = count = { x: 46, z: 0 }; world.light(99); } trail.length = 0; }, warp(x, z = 0) { hero.x = x; hero.z = z; }, active, actors, at: i => { const a = things().at(i); return toScreen(a.x, a.talk ? a.h * .5 : 1.7, a.z); }, quality(n) { q = n; size(); frames = ft = -1e9; } };
 }
 boot().catch(e => { console.error(e); const b = $('#play'); b.textContent = 'ひょうじ できませんでした'; $('#start small').textContent = 'この きかいでは 3Dの えが うごかないみたい。べつの ブラウザで ためしてね。'; });
