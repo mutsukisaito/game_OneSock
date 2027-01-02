@@ -37,6 +37,8 @@
 /* 画面全体。スクロールしない */
 html,
 body {
+  /* スマホでさわったときに、ブラウザが付ける青い光を消す（中の部品すべてに効く） */
+  -webkit-tap-highlight-color: transparent;
   height: 100%;
   margin: 0;
   overflow: hidden;
