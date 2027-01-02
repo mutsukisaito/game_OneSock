@@ -80,6 +80,7 @@ GitHub Pages で公開しています：https://mutsukisaito.github.io/game_OneS
 | かべをたたく場面 | `PORT=9000 node kn.js phone` |
 | 歩く仲間がチラつかないか（1秒60回、ステージ3） | `PORT=9000 node fl.js 60 3` |
 | ステージの開き方 | `PORT=9000 node lk.js` |
+| タップで青く光る部品がないか | `PORT=9000 node tap.js` |
 
 見た目（css）だけを直したときは、`OLD=直す前のsiteフォルダ PORT=9000 node css.js` で、変わった所を一覧にできます。
 
